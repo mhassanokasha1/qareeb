@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="site.css?v=9">
+<link rel="stylesheet" href="site.css?v=10">
 <link rel="preload" href="data/manifest.json" as="fetch" crossorigin="anonymous">
 </head>
 <body class="light">
@@ -169,10 +169,7 @@
   </footer>
 </div>
 
-<button class="emfab" id="emFab" type="button" aria-label="طوارئ: أقرب مستشفى وأقرب صيدلية">
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
-  <span>طوارئ</span>
-</button>
+
 
 <nav class="tabbar" aria-label="أقسام الموقع">
   <button type="button" data-view="search" aria-current="true">
@@ -183,12 +180,12 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
     الأقرب ليا
   </button>
-  <button type="button" data-view="emergency" class="em-tab">
+  <button type="button" data-view="emergency" class="em-tab" aria-label="طوارئ: أقرب مستشفى وأقرب صيدلية">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>
     طوارئ
   </button>
 </nav>
 
-<script src="app.js?v=13" defer></script>
+<script src="app.js?v=14" defer></script>
 </body>
 </html>

@@ -172,6 +172,7 @@
     }).filter(Boolean);
     var hay = [rec.name, rec.name_en, rec.area, rec.specialty, TYPE_LABEL[rec.type], rec.address].concat(TYPE_WORDS[rec.type] || []);
     rec.chain = o.chain || '';
+    rec.er = !!o.er; rec.ip = !!o.ip;
     rec._s = norm(hay.join(' ')) + ' ' + rec.phonesN.map(function (p) { return p.label; }).join(' ');
     rec._w = ' ' + rec._s.split(/[^\w\u0600-\u06FF]+/).filter(Boolean).join(' ') + ' ';
     return rec;
@@ -516,6 +517,7 @@
     }).map(function (r) {
       var p = firstDialable(r.phonesN);
       return { name: r.name, area: r.area, gov: r.gov, type: r.type, lat: r.lat, lng: r.lng, pos: r.pos,
+               er: r.er, ip: r.ip,
                phones: p ? [p.label] : [], href: p ? p.href : null };
     });
   }
@@ -544,6 +546,13 @@
         var pool = items.filter(function (o) { return o.type === type; })
           .map(function (o) { return { o: o, d: haversine(state.pos.lat, state.pos.lng, o.lat, o.lng) }; })
           .sort(function (a, b) { return a.d - b.d; });
+        // for hospitals, a row without an emergency room or inpatient service is
+        // not an emergency destination, whatever its type says
+        if (type === 'hospital') {
+          var real = pool.filter(function (x) { return x.o.er || x.o.ip; });
+          if (real.length >= 3) pool = real;
+          else pool = real.concat(pool.filter(function (x) { return !(x.o.er || x.o.ip); }));
+        }
         var exact = pool.filter(function (x) { return x.o.pos === 'exact'; });
         var approx = pool.filter(function (x) { return x.o.pos !== 'exact'; });
         var out = exact.slice(0, 3);
@@ -581,10 +590,6 @@
     state.view = v;
     ['search', 'near', 'emergency'].forEach(function (name) {
       $('view-' + name).hidden = name !== v;
-    });
-    $('emFab').addEventListener('click', function () {
-      setView('emergency');
-      if (state.pos) renderEmergency(); else emLocate();
     });
 
     document.querySelectorAll('.tabbar button').forEach(function (b) {
@@ -679,18 +684,14 @@
       renderEmergency();
     });
 
-    $('emFab').addEventListener('click', function () {
-      setView('emergency');
-      if (state.pos) renderEmergency(); else emLocate();
-    });
 
-    $('emFab').addEventListener('click', function () {
-      setView('emergency');
-      if (state.pos) renderEmergency(); else emLocate();
-    });
 
     document.querySelectorAll('.tabbar button').forEach(function (b) {
-      b.addEventListener('click', function () { setView(b.getAttribute('data-view')); });
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-view');
+        setView(v);
+        if (v === 'emergency') { if (state.pos) renderEmergency(); else emLocate(); }
+      });
     });
 
     window.addEventListener('online', function () { $('offline').hidden = true; });
