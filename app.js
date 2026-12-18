@@ -9,9 +9,12 @@
     hospital: 'مستشفى', clinic: 'عيادة', lab: 'تحاليل', pharmacy: 'صيدلية',
     dental: 'أسنان', optics: 'بصريات', physio: 'علاج طبيعي', imaging: 'أشعة', other: 'مرفق طبي'
   };
+  // narrow screens get a shorter word instead of a truncated one
+  var TYPE_LABEL_SHORT = { physio: 'طبيعي', imaging: 'أشعة', other: 'مرفق' };
+
   var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
   var PAGE = 24;
-  var DATA_V = '6';   // bump when the dataset is rebuilt
+  var DATA_V = '7';   // bump when the dataset is rebuilt
 
   var store = {
     list: [],
@@ -271,8 +274,9 @@
     var html = '<button class="chip" data-type="all" aria-pressed="' + (state.type === 'all') + '">' +
       '<span class="lbl">الكل</span> <span class="n">' + num(counts.all) + '</span></button>';
     TYPE_ORDER.forEach(function (t) {
+      var full = TYPE_LABEL[t], short = TYPE_LABEL_SHORT[t] || full;
       html += '<button class="chip" data-type="' + t + '" aria-pressed="' + (state.type === t) + '">' +
-        '<span class="lbl">' + TYPE_LABEL[t] + '</span> <span class="n">' + num(counts[t] || 0) + '</span></button>';
+        '<span class="lbl">' + full + '</span><span class="lbl-s">' + short + '</span> <span class="n">' + num(counts[t] || 0) + '</span></button>';
     });
     $('typeChips').innerHTML = html;
   }
