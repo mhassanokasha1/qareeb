@@ -720,6 +720,7 @@
   // ---------- nearest ----------
   function setPos(lat, lng, label, approx) {
     state.pos = { lat: lat, lng: lng, label: label, approx: !!approx };
+    showTemp();
     $('posText').textContent = label;
     $('locateBox').hidden = true;
     $('nearBody').hidden = false;
@@ -933,6 +934,61 @@
       });
   }
 
+  // ---------- temperature in the header ----------
+  // free, keyless (open-meteo). Cached 30 minutes, fetched after the page is
+  // usable, and silently absent when the network or the API says no.
+  var TEMP_KEY = 'qareeb-temp-v1';
+  var TEMP_TTL = 30 * 60 * 1000;
+
+  function govCenter(g) {
+    var n = 0, la = 0, ln = 0;
+    (store.areaList || []).forEach(function (a) {
+      if (a.gov === g && a.centerLat !== null) { la += a.centerLat; ln += a.centerLng; n++; }
+    });
+    if (!n) return { lat: 30.0444, lng: 31.2357 };
+    return { lat: la / n, lng: ln / n };
+  }
+
+  function nearestGov(lat, lng) {
+    var c = govCenter('القاهرة'), g = govCenter('الجيزة');
+    return haversine(lat, lng, c.lat, c.lng) <= haversine(lat, lng, g.lat, g.lng) ? 'القاهرة' : 'الجيزة';
+  }
+
+  function paintTemp(v, place) {
+    if (!$('temp') || typeof v !== 'number' || !isFinite(v)) return;
+    $('tempVal').textContent = Math.round(v) + '°';
+    $('tempPlace').textContent = place;
+    $('temp').hidden = false;
+  }
+
+  function showTemp() {
+    if (!$('temp')) return;
+    var lat, lng, place;
+    if (state.pos) {
+      lat = state.pos.lat; lng = state.pos.lng; place = nearestGov(lat, lng);
+    } else {
+      place = state.gov || 'القاهرة';
+      var c = govCenter(place);
+      lat = c.lat; lng = c.lng;
+    }
+    var key = lat.toFixed(2) + ',' + lng.toFixed(2);
+    var hit = null;
+    try { hit = JSON.parse(localStorage.getItem(TEMP_KEY) || 'null'); } catch (e) {}
+    if (hit && hit.key === key && (Date.now() - hit.at) < TEMP_TTL && typeof hit.temp === 'number') {
+      paintTemp(hit.temp, place);
+      return;
+    }
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(3) + '&longitude=' + lng.toFixed(3) + '&current=temperature_2m&timezone=auto')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var v = j && j.current && j.current.temperature_2m;
+        if (typeof v !== 'number') return;
+        try { localStorage.setItem(TEMP_KEY, JSON.stringify({ key: key, temp: v, at: Date.now() })); } catch (e) {}
+        paintTemp(v, place);
+      })
+      .catch(function () { /* quiet: no chip rather than an error */ });
+  }
+
   // ---------- ask for the location once, on the first visit ----------
   function maybeAutoLocate() {
     var asked = null;
@@ -972,7 +1028,7 @@
       renderTypeChips(); renderSearch();
     });
     $('areaSel').addEventListener('change', function () { state.area = this.value; state.limit = PAGE; renderSearch(); });
-    $('govSel').addEventListener('change', function () { state.gov = this.value; state.limit = PAGE; renderSearch(); });
+    $('govSel').addEventListener('change', function () { state.gov = this.value; state.limit = PAGE; renderSearch(); showTemp(); });
     $('specSel').addEventListener('change', function () { state.spec = this.value; state.limit = PAGE; renderSearch(); });
     if ($('netSel')) $('netSel').addEventListener('change', function () { state.net = this.value; state.limit = PAGE; renderSearch(); });
     if ($('srcSel')) $('srcSel').addEventListener('change', function () { state.src = this.value; state.limit = PAGE; renderSearch(); });
@@ -1091,6 +1147,11 @@
         renderSearch();
       });
     }
+
+    // never in the way of the first paint
+    var kickTemp = function () { setTimeout(showTemp, 600); };
+    if (document.readyState === 'complete') kickTemp();
+    else window.addEventListener('load', kickTemp);
 
     loadFav();
     renderSortChips();
