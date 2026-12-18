@@ -212,14 +212,14 @@
       .then(function (r) { return r.json(); })
       .then(function (arr) {
         if (Array.isArray(arr)) addRecords(arr);
+        store.done++;
+        afterShard();
       })
-      .catch(function () { return null; });
+      .catch(function () { store.done++; afterShard(); return null; });
   }
 
   var afterShard = debounce(function () {
-    store.done++;
-    if (!store.areaList.length || store.done === 1) buildAreaIndex();
-    else { buildAreaIndex(); }
+    buildAreaIndex();
     renderTypeChips();
     if (state.view === 'search') renderSearch();
     if (state.view === 'near' && state.pos) renderNear();
