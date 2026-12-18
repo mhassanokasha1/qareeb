@@ -14,7 +14,7 @@
 
   var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
   var PAGE = 24;
-  var DATA_V = '7';   // bump when the dataset is rebuilt
+  var DATA_V = '8';   // bump when the dataset is rebuilt
 
   var store = {
     list: [],
@@ -251,9 +251,10 @@
   }
 
   function srcLabel(v) {
-    var t = String(v || '');
-    if (/old|legacy|قديم/i.test(t)) return 'من الشيت القديم';
-    if (/new|sheet|محمد|mohammed|mohamed/i.test(t)) return 'من شيت محمد';
+    var t = String(v || '').trim();
+    if (/^both$/i.test(t)) return 'من الشيتين';
+    if (/^old$|old|legacy|قديم/i.test(t)) return 'من الشيت القديم';
+    if (/^new$|new|sheet|محمد|mohammed|mohamed/i.test(t)) return 'من شيت محمد';
     return t;
   }
 
