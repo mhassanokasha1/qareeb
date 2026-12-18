@@ -154,13 +154,18 @@
       }
       return { n: String(p).trim(), kind: 'unknown' };
     }).filter(function (p) { return p && p.n; });
-    var type = String(o.type || '').toLowerCase();
+    var flags = [];
+    var rawType = String(o.type || '').toLowerCase();
+    if (TYPE_LABEL[rawType] === undefined) flags.push('type');
+    var type = rawType;
     if (TYPE_LABEL[type] === undefined) type = 'clinic';
     var lat = typeof o.lat === 'number' ? o.lat : parseFloat(o.lat);
     var lng = typeof o.lng === 'number' ? o.lng : parseFloat(o.lng);
     if (!isFinite(lat) || !isFinite(lng)) { lat = null; lng = null; }
     var pos = o.pos === 'exact' || o.pos === 'approx' ? o.pos : (lat === null ? 'none' : 'exact');
     if (lat === null) pos = 'none';
+    if (!(o.governorate || o.gov)) flags.push('gov');
+    if (!(o.area || '').trim()) flags.push('area');
     var rec = {
       name: name,
       name_en: (o.name_en || '').trim(),
@@ -171,8 +176,10 @@
       gov: (o.governorate || o.gov || '').trim(),
       phones: phones,
       lat: lat, lng: lng, pos: pos,
+      flags: flags,
       _s: ''
     };
+    if (lat === null) rec.flags.push('coords');
     rec.phonesN = phones.map(function (p) {
       var np = normPhone(p.n);
       if (!np || !np.href) return null;
@@ -237,6 +244,13 @@
   }
 
   function fillAreaSelects(areas) {
+    if ($('govSel')) {
+      var gc = { 'القاهرة': 0, 'الجيزة': 0 };
+      store.list.forEach(function (r) { if (gc[r.gov] !== undefined) gc[r.gov]++; });
+      Array.prototype.forEach.call($('govSel').options, function (o) {
+        if (o.value && gc[o.value] !== undefined) o.textContent = o.value + ' (' + num(gc[o.value]) + ')';
+      });
+    }
     var opts = areas.map(function (a) {
       return '<option value="' + esc(a.name) + '">' + esc(a.name) + ' (' + num(a.n) + ')</option>';
     }).join('');
@@ -263,13 +277,16 @@
   }
 
   function renderTypeChips() {
-    // numbers come from the manifest so they match the header even while the
-    // later shards are still arriving
-    var counts = { all: store.total || store.loaded };
-    if (store.counts) {
+    // with no filter running the numbers are the directory's own totals, so
+    // they match the header even while the later shards are still arriving;
+    // with a filter running they are counted over what the filter leaves
+    var counts;
+    if (!filtersActive() && store.counts) {
+      counts = { all: store.total || store.loaded };
       Object.keys(store.counts).forEach(function (k) { counts[k] = store.counts[k]; });
     } else {
-      store.list.forEach(function (r) { counts[r.type] = (counts[r.type] || 0) + 1; });
+      counts = typeCounts();
+      if (!filtersActive() && store.loaded < (store.total || 0)) counts.all = store.total;
     }
     var html = '<button class="chip" data-type="all" aria-pressed="' + (state.type === 'all') + '">' +
       '<span class="lbl">الكل</span> <span class="n">' + num(counts.all) + '</span></button>';
@@ -441,11 +458,37 @@
     if ($('favCount')) $('favCount').innerHTML = '<b>' + num(rows.length) + '</b> مكان محفوظ على جهازك';
   }
 
-  function filtered() {
+  function queryTerms() {
     var raw = state.q ? norm(state.q).split(' ').filter(Boolean) : [];
     var tokens = expand(raw);
     var terms = raw.filter(function (t) { return !STOP[t]; });
     if (!terms.length) terms = raw;
+    return { tokens: tokens, terms: terms };
+  }
+
+  // the filters that are not the type chip itself: the chip numbers are counted
+  // over exactly this set, so a chip number and the results it opens are the
+  // same number on the same screen
+  function filtersActive() {
+    return !!(state.q || state.gov || state.area || state.spec);
+  }
+
+  function typeCounts() {
+    var q = queryTerms(), c = { all: 0 };
+    for (var i = 0; i < store.list.length; i++) {
+      var r = store.list[i];
+      if (state.gov && r.gov !== state.gov) continue;
+      if (state.area && r.area !== state.area) continue;
+      if (state.spec && r.specialty !== state.spec) continue;
+      if (q.tokens.length && !matches(r, q.tokens)) continue;
+      c.all++;
+      c[r.type] = (c[r.type] || 0) + 1;
+    }
+    return c;
+  }
+
+  function filtered() {
+    var qq = queryTerms(), tokens = qq.tokens, terms = qq.terms;
     var out = [];
     for (var i = 0; i < store.list.length; i++) {
       var r = store.list[i];
@@ -567,6 +610,9 @@
     if (r.gov) meta.push(esc(r.gov));
     var phone = firstDialable(r.phonesN);
     var distHTML = distChip(r, d);
+    if (!distHTML) {
+      distHTML = '<span class="distfb">' + (r.address ? esc(r.address) : 'العنوان مش متسجل') + '</span>';
+    }
     var callHTML = phone
       ? '<a class="callbtn" href="' + phone.href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>' + (phone.kind === 'hotline' ? 'خط ساخن' : 'اتصال') + '</a>'
       : '<span class="callbtn ghost">مفيش رقم</span>';
@@ -580,30 +626,32 @@
       '</article>';
   }
 
-  // one chain must not flood a list: at most two branches of the same chain
-  function capChains(list, limit) {
-    var seen = {}, out = [];
-    for (var i = 0; i < list.length && out.length < limit; i++) {
-      var r = list[i];
-      if (r.chain) {
-        seen[r.chain] = (seen[r.chain] || 0) + 1;
-        if (seen[r.chain] > 2) continue;
-      }
-      out.push(r);
-    }
-    return out;
-  }
-
   function renderSearch() {
+    renderTypeChips();
     var list = filtered();
-    var slice = capChains(list, state.limit);
-    $('results').innerHTML = slice.map(cardHTML).join('') ||
+    var slice = list.slice(0, state.limit);
+    var html = slice.map(cardHTML).join('') ||
       '<div class="empty"><b>مفيش نتائج</b>جرّب اسم تاني، أو غيّر النوع أو المنطقة.</div>';
+    $('results').innerHTML = html;
     $('resCount').innerHTML = store.loaded
       ? '<b>' + num(list.length) + '</b> نتيجة'
       : 'بنحمّل الدليل…';
     $('moreBtn').hidden = list.length <= state.limit;
     $('clearQ').hidden = !state.q;
+    renderFlagged();
+  }
+
+  // a row we could not place cleanly is shown here rather than dropped: the
+  // count on screen must be the count of the directory, always
+  function renderFlagged() {
+    var el = $('flagged');
+    if (!el) return;
+    var rows = store.list.filter(function (r) { return r.flags && r.flags.length; });
+    if (!rows.length) { el.innerHTML = ''; el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = '<h2 class="flagged-h">بيانات ناقصة — بنعرضها برضه <span class="cnt">' + num(rows.length) + '</span></h2>' +
+      '<p class="flagged-note">الصفوف دي نوعها أو محافظتها أو إحداثياتها مش مكتملة في الدليل، فبنعرضها زي ما هي بدل ما تختفي.</p>' +
+      rows.slice(0, 60).map(cardHTML).join('');
   }
 
   // ---------- nearest ----------
