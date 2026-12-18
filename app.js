@@ -11,7 +11,7 @@
   };
   var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
   var PAGE = 24;
-  var DATA_V = '5';   // bump when the dataset is rebuilt
+  var DATA_V = '6';   // bump when the dataset is rebuilt
 
   var store = {
     list: [],
@@ -53,6 +53,7 @@
       .replace(/\u0649/g, '\u064A')
       .replace(/\u0629/g, '\u0647')
       .replace(/[\u0624\u0626]/g, '\u0621')
+      .replace(/[.\u060C,()\[\]{}\-_\/\\\u061B:!?"'\u00AB\u00BB\u2013\u2014]/g, ' ')
       .replace(/\s+/g, ' ')
       .toLowerCase()
       .trim();
@@ -93,6 +94,8 @@
     if (d.indexOf('20') === 0 && d.length > 10) d = '0' + d.slice(2);
     if (d.length === 11 && /^01[0125]/.test(d)) return { href: '+20' + d.slice(1), label: d, kind: 'mobile' };
     if (d.length === 10 && /^1[0125]/.test(d)) return { href: '+20' + d, label: '0' + d, kind: 'mobile' };
+    if (d.length === 10 && /^02/.test(d)) return { href: '+20' + d.slice(1), label: d, kind: 'landline' };
+    if (d.length === 10 && /^2/.test(d)) return { href: '+20' + d, label: '0' + d, kind: 'landline' };
     if (d.length === 9 && /^[23]/.test(d)) return { href: '+20' + d, label: '0' + d, kind: 'landline' };
     if (d.length === 8 && /^[23]/.test(d)) return { href: '+202' + d, label: '02' + d, kind: 'landline' };
     if (d.length >= 3 && d.length <= 6) return { href: 'tel:' + d, label: d, kind: 'hotline' };
@@ -130,7 +133,8 @@
     physio: ['علاج', 'طبيعي'],
     imaging: ['اشعه', 'مركز']
   };
-  var STOP = { 'في': 1, 'من': 1, 'علي': 1, 'على': 1, 'عن': 1, 'و': 1, 'ب': 1, 'ال': 1, 'مع': 1, 'قريب': 1, 'جنب': 1 };
+  var STOP = { 'في': 1, 'فى': 1, 'من': 1, 'علي': 1, 'على': 1, 'الى': 1, 'إلى': 1, 'عن': 1, 'و': 1, 'ب': 1, 'ال': 1,
+    'مع': 1, 'قريب': 1, 'جنب': 1, 'عند': 1, 'حد': 1, 'فين': 1, 'ايه': 1, 'اللي': 1, 'اللى': 1, 'عايز': 1 };
 
   // ---------- data ----------
   function prep(o) {
@@ -341,20 +345,29 @@
     return true;
   }
 
-  function score(r, q) {
-    if (!q) return 0;
-    var n = norm(r.name);
-    if (n === q) return 100;
-    if (n.indexOf(q) === 0) return 80;
-    if (n.indexOf(q) > -1) return 60;
-    if (norm(r.area).indexOf(q) === 0) return 40;
-    return 20;
+  // rank by how much of the query the place's own name carries, so a hospital
+  // in the area beats a random shop that happens to sit there
+  function score(r, terms) {
+    if (!terms.length) return 0;
+    var n = norm(r.name), sp = norm(r.specialty), ar = norm(r.area), s = 0;
+    if (n === terms.join(' ')) s += 120;
+    if (n.indexOf(terms.join(' ')) > -1) s += 40;
+    for (var i = 0; i < terms.length; i++) {
+      var t = terms[i];
+      if (n.indexOf(t) === 0 || n.indexOf(' ' + t) > -1) s += 30;
+      else if (n.indexOf(t) > -1) s += 18;
+      if (sp.indexOf(t) > -1) s += 8;
+      if (ar.indexOf(t) > -1) s += 8;
+      if (r._w.indexOf(' ' + t + ' ') > -1) s += 4;
+    }
+    return s;
   }
 
   function filtered() {
     var raw = state.q ? norm(state.q).split(' ').filter(Boolean) : [];
     var tokens = expand(raw);
-    var q = raw.join(' ');
+    var terms = raw.filter(function (t) { return !STOP[t]; });
+    if (!terms.length) terms = raw;
     var out = [];
     for (var i = 0; i < store.list.length; i++) {
       var r = store.list[i];
@@ -365,8 +378,8 @@
       if (tokens.length && !matches(r, tokens)) continue;
       out.push(r);
     }
-    if (q) {
-      out.sort(function (a, b) { return score(b, q) - score(a, q) || a.name.localeCompare(b.name, 'ar'); });
+    if (terms.length) {
+      out.sort(function (a, b) { return score(b, terms) - score(a, terms) || a.name.localeCompare(b.name, 'ar'); });
     } else {
       out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
     }
@@ -499,24 +512,13 @@
   function renderNear() {
     if (!state.pos) return;
     var all = sortByDistance();
-    var exact = all.filter(function (x) { return x.r.pos === 'exact'; });
-    var approx = all.filter(function (x) { return x.r.pos === 'approx'; });
     var lim = state.nearLimit;
-    var ex = exact.slice(0, lim);
-    var ap = approx.slice(0, Math.max(6, Math.round(lim / 2)));
-    var html = '';
-    if (ex.length) {
-      html += '<div class="grouphead">مواقع دقيقة (' + num(exact.length) + ')</div>';
-      html += ex.map(nearCard).join('');
-    }
-    if (ap.length) {
-      html += '<div class="grouphead">مواقع تقريبية</div>' +
-        '<div class="groupnote">دول مش عندهم إحداثيات في الدليل، فالمسافة محسوبة من مركز المنطقة — مش من العنوان بالظبط.</div>';
-      html += ap.map(nearCard).join('');
-    }
+    var shown = all.slice(0, lim);
+    var html = '<div class="groupnote">مرتب بالمسافة الحقيقية. العلامة ≈ معناها إن إحداثيات المكان على مستوى الحي مش الشارع، فالمسافة تقريبية.</div>';
+    html += shown.map(nearCard).join('');
     $('nearResults').innerHTML = html || '<div class="empty"><b>مفيش نتائج</b>جرّب نوع تاني.</div>';
     $('nearCount').innerHTML = '<b>' + num(all.length) + '</b> نتيجة قريبة';
-    $('nearMore').hidden = (exact.length <= lim && approx.length <= ap.length);
+    $('nearMore').hidden = all.length <= lim;
     var counts = { all: store.list.length };
     store.list.forEach(function (r) { counts[r.type] = (counts[r.type] || 0) + 1; });
     if (!$('nearChips').childNodes.length) {
@@ -532,6 +534,13 @@
   }
 
   // ---------- emergency ----------
+  var BAD_NAME = ['مركز', 'عياد', 'معمل', 'معام', 'مختبر', 'لاب'];
+  function NOT_HOSPITAL(name) {
+    var n = ' ' + norm(name) + ' ';
+    for (var i = 0; i < BAD_NAME.length; i++) if (n.indexOf(' ' + BAD_NAME[i]) > -1) return true;
+    return false;
+  }
+
   function emergencyPool() {
     return store.list.filter(function (r) {
       return (r.type === 'hospital' || r.type === 'pharmacy') && r.lat !== null;
@@ -565,28 +574,14 @@
       // real coordinates first: an approximate one can be a kilometre off,
       // so it only fills a gap and is always labelled.
       function pick(type) {
-        var pool = items.filter(function (o) { return o.type === type; })
+        var pool = items.filter(function (o) { return o.type === type; });
+        // a row labelled hospital whose name says مركز/عيادة/معمل is not an
+        // emergency destination, whatever its type or service flags say
+        if (type === 'hospital') pool = pool.filter(function (o) { return !NOT_HOSPITAL(o.name); });
+        return pool
           .map(function (o) { return { o: o, d: haversine(state.pos.lat, state.pos.lng, o.lat, o.lng) }; })
-          .sort(function (a, b) { return a.d - b.d; });
-        // for hospitals, a row without an emergency room or inpatient service is
-        // not an emergency destination, whatever its type says
-        if (type === 'hospital') {
-          // only places that actually take emergencies: ER or inpatient service.
-          // if the flags are missing for a row we still never show anything that
-          // is not a hospital; we just top up from hospitals we already have.
-          var er = pool.filter(function (x) { return x.o.er || x.o.ip; });
-          if (er.length < 3) {
-            var have = {};
-            er.forEach(function (x) { have[x.o.name] = 1; });
-            pool.forEach(function (x) { if (er.length < 3 && !have[x.o.name]) { have[x.o.name] = 1; er.push(x); } });
-          }
-          pool = er;
-        }
-        var exact = pool.filter(function (x) { return x.o.pos === 'exact'; });
-        var approx = pool.filter(function (x) { return x.o.pos !== 'exact'; });
-        var out = exact.slice(0, 3);
-        if (out.length < 3) out = out.concat(approx.slice(0, 3 - out.length));
-        return out;
+          .sort(function (a, b) { return a.d - b.d; })
+          .slice(0, 3);
       }
       var hosp = pick('hospital'), pharm = pick('pharmacy');
       $('emHosp').innerHTML = hosp.map(function (x) { return emCard(x.o, x.d); }).join('') ||

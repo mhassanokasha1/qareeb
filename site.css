@@ -146,6 +146,11 @@ body.emergency-on .bg{ display:none; }
   padding:8px 10px;
   border-radius:18px;
   position:sticky; top:8px; z-index:30;
+  background:var(--bar);
+  border:1px solid var(--line);
+  box-shadow:var(--sh-sm);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
 }
 .brand{ display:flex; align-items:center; gap:9px; flex:1; min-width:0; }
 .mark{
