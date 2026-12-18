@@ -24,6 +24,9 @@
     shards: 0,
     done: 0,
     byArea: {},
+    hasNet: false,
+    hasSrc: false,
+    srcList: [],
     areaList: []
   };
 
@@ -34,6 +37,8 @@
     gov: '',
     area: '',
     spec: '',
+    net: '',
+    src: '',
     limit: PAGE,
     pos: null,          // {lat,lng,label,approx}
     nearType: 'all',
@@ -187,6 +192,9 @@
       return np;
     }).filter(Boolean);
     var hay = [rec.name, rec.name_en, rec.area, rec.specialty, TYPE_LABEL[rec.type], rec.address].concat(TYPE_WORDS[rec.type] || []);
+    var net = String(o.networkType || o.network_type || o.network || '').trim().toUpperCase();
+    rec.net = (net === 'RN' || net === 'GN' || net === 'EN') ? net : '';
+    rec.src = String(o.source || '').trim();
     rec.chain = o.chain || '';
     rec.er = !!o.er; rec.ip = !!o.ip;
     // a rating only ever comes from the data; never invented here
@@ -214,9 +222,37 @@
   function addRecords(arr) {
     for (var i = 0; i < arr.length; i++) {
       var r = prep(arr[i]);
-      if (r) store.list.push(r);
+      if (r) {
+        store.list.push(r);
+        if (r.net) store.hasNet = true;
+        if (r.src && store.srcList.indexOf(r.src) === -1) store.srcList.push(r.src);
+        if (r.src) store.hasSrc = true;
+      }
     }
     store.loaded = store.list.length;
+    syncOptionalFilters();
+  }
+
+  // the network and source controls only exist when the data carries them
+  function syncOptionalFilters() {
+    if ($('netWrap')) $('netWrap').hidden = !store.hasNet;
+    if ($('srcWrap')) {
+      $('srcWrap').hidden = !store.hasSrc;
+      if (store.hasSrc && $('srcSel') && $('srcSel').options.length - 1 !== store.srcList.length) {
+        var keep = $('srcSel').value;
+        $('srcSel').innerHTML = '<option value="">كل الأماكن</option>' + store.srcList.map(function (v) {
+          return '<option value="' + esc(v) + '">' + esc(srcLabel(v)) + '</option>';
+        }).join('');
+        if (keep) $('srcSel').value = keep;
+      }
+    }
+  }
+
+  function srcLabel(v) {
+    var t = String(v || '');
+    if (/old|legacy|قديم/i.test(t)) return 'من الشيت القديم';
+    if (/new|sheet|محمد|mohammed|mohamed/i.test(t)) return 'من شيت محمد';
+    return t;
   }
 
   function buildAreaIndex() {
@@ -484,7 +520,7 @@
   // over exactly this set, so a chip number and the results it opens are the
   // same number on the same screen
   function filtersActive() {
-    return !!(state.q || state.gov || state.area || state.spec);
+    return !!(state.q || state.gov || state.area || state.spec || state.net || state.src);
   }
 
   function typeCounts() {
@@ -494,6 +530,8 @@
       if (state.gov && r.gov !== state.gov) continue;
       if (state.area && r.area !== state.area) continue;
       if (state.spec && r.specialty !== state.spec) continue;
+      if (state.net && r.net !== state.net) continue;
+      if (state.src && r.src !== state.src) continue;
       if (q.tokens.length && !matches(r, q.tokens)) continue;
       c.all++;
       c[r.type] = (c[r.type] || 0) + 1;
@@ -510,6 +548,8 @@
       if (state.gov && r.gov !== state.gov) continue;
       if (state.area && r.area !== state.area) continue;
       if (state.spec && r.specialty !== state.spec) continue;
+      if (state.net && r.net !== state.net) continue;
+      if (state.src && r.src !== state.src) continue;
       if (tokens.length && !matches(r, tokens)) continue;
       out.push(r);
     }
@@ -623,6 +663,7 @@
     if (r.specialty && r.specialty !== TYPE_LABEL[r.type]) meta.push(esc(r.specialty));
     if (r.area) meta.push(esc(r.area));
     if (r.gov) meta.push(esc(r.gov));
+    if (r.src) meta.push('<span class="srcbadge">' + esc(srcLabel(r.src)) + '</span>');
     var phone = firstDialable(r.phonesN);
     var distHTML = distChip(r, d);
     if (!distHTML) {
@@ -633,7 +674,9 @@
       : '<span class="callbtn ghost' + (opt.em ? ' em' : '') + '">مفيش رقم</span>';
 
     return '<article class="card">' +
-      '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span>' + cardActions(r) + '</div>' +
+      '<div class="top"><h3>' + esc(r.name) + '</h3>' +
+        (r.net && r.net !== 'RN' ? '<span class="netbadge nb-' + r.net + '">' + r.net + '</span>' : '') +
+        '<span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span>' + cardActions(r) + '</div>' +
       ratingHTML(r) +
       (meta.length ? '<div class="meta">' + meta.join('<span class="dot">·</span>') + '</div>' : '') +
       (r.address ? '<div class="addr">' + esc(r.address) + '</div>' : '') +
@@ -801,6 +844,8 @@
     if ($('govSel')) $('govSel').value = '';
     if ($('areaSel')) $('areaSel').value = '';
     if ($('specSel')) $('specSel').value = '';
+    if ($('netSel')) $('netSel').value = '';
+    if ($('srcSel')) $('srcSel').value = '';
     renderTypeChips();
     renderSortChips();
     setView('search');
@@ -923,6 +968,8 @@
     $('areaSel').addEventListener('change', function () { state.area = this.value; state.limit = PAGE; renderSearch(); });
     $('govSel').addEventListener('change', function () { state.gov = this.value; state.limit = PAGE; renderSearch(); });
     $('specSel').addEventListener('change', function () { state.spec = this.value; state.limit = PAGE; renderSearch(); });
+    if ($('netSel')) $('netSel').addEventListener('change', function () { state.net = this.value; state.limit = PAGE; renderSearch(); });
+    if ($('srcSel')) $('srcSel').addEventListener('change', function () { state.src = this.value; state.limit = PAGE; renderSearch(); });
     $('moreBtn').addEventListener('click', function () { state.limit += PAGE; renderSearch(); });
 
     $('locateBtn').addEventListener('click', function () {
