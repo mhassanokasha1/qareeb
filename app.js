@@ -14,7 +14,7 @@
 
   var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
   var PAGE = 24;
-  var DATA_V = '11';   // bump when the dataset is rebuilt
+  var DATA_V = '12';   // bump when the dataset is rebuilt
 
   var store = {
     list: [],
@@ -195,7 +195,10 @@
       np.kind = p.kind || np.kind;
       return np;
     }).filter(Boolean);
-    var hay = [rec.name, rec.name_en, rec.area, rec.specialty, TYPE_LABEL[rec.type], rec.address].concat(TYPE_WORDS[rec.type] || []);
+    // the sheets' own name for the area is searchable too, while the card and
+    // the filter keep the site's area name
+    rec.areaAlt = String(o.areaAlt || '').trim();
+    var hay = [rec.name, rec.name_en, rec.area, rec.areaAlt, rec.specialty, TYPE_LABEL[rec.type], rec.address].concat(TYPE_WORDS[rec.type] || []);
     var net = String(o.networkType || o.network_type || o.network || '').trim().toUpperCase();
     rec.net = (net === 'RN' || net === 'GN' || net === 'EN') ? net : '';
     rec.src = String(o.source || '').trim();
@@ -614,7 +617,7 @@
     } else if (approx) {
       label = '≈ موقع تقريبي'; cls += ' approx';
     } else if (r.pos === 'none') {
-      label = 'موقع غير متاح'; cls += ' approx';
+      return '';   // no coordinate: the card shows the address in its place
     } else {
       return '';
     }
