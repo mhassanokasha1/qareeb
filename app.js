@@ -14,7 +14,7 @@
 
   var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
   var PAGE = 24;
-  var DATA_V = '10';   // bump when the dataset is rebuilt
+  var DATA_V = '11';   // bump when the dataset is rebuilt
 
   var store = {
     list: [],
@@ -278,6 +278,22 @@
       out.push(a);
     });
     out.sort(function (x, y) { return x.name.localeCompare(y.name, 'ar'); });
+    // the directory's own area counts are the truth: rows still arriving must
+    // not make an area look smaller than it is
+    if (store.manifestAreas) {
+      var have = {};
+      out.forEach(function (a) {
+        have[a.name] = 1;
+        if (store.manifestAreas[a.name] !== undefined) a.n = store.manifestAreas[a.name];
+        if (store.manifestAreaGov && store.manifestAreaGov[a.name]) a.gov = store.manifestAreaGov[a.name];
+      });
+      Object.keys(store.manifestAreas).forEach(function (nm) {
+        if (have[nm]) return;
+        out.push({ name: nm, n: store.manifestAreas[nm], ex: 0, c: 0, all: 0, lat: 0, lng: 0, allLat: 0, allLng: 0,
+                   centerLat: null, centerLng: null, gov: (store.manifestAreaGov || {})[nm] || '' });
+      });
+      out.sort(function (x, y) { return x.name.localeCompare(y.name, 'ar'); });
+    }
     store.areaList = out;
     store.byArea = map;
     fillAreaSelects(out);
@@ -287,7 +303,11 @@
   function fillAreaSelects(areas) {
     if ($('govSel')) {
       var gc = { 'القاهرة': 0, 'الجيزة': 0 };
-      store.list.forEach(function (r) { if (gc[r.gov] !== undefined) gc[r.gov]++; });
+      if (store.govCounts) {
+        Object.keys(store.govCounts).forEach(function (k) { if (gc[k] !== undefined) gc[k] = store.govCounts[k]; });
+      } else {
+        store.list.forEach(function (r) { if (gc[r.gov] !== undefined) gc[r.gov]++; });
+      }
       Array.prototype.forEach.call($('govSel').options, function (o) {
         if (o.value && gc[o.value] !== undefined) o.textContent = o.value + ' (' + num(gc[o.value]) + ')';
       });
@@ -347,6 +367,9 @@
       .then(function (m) {
         store.total = m.total || 0;
         store.counts = m.counts || null;
+        store.manifestAreas = m.areas || null;
+        store.manifestAreaGov = m.areaGov || null;
+        store.govCounts = m.govs || null;
         store.shards = (m.shards || []).length;
         $('heroStat').innerHTML = '<span class="dot" aria-hidden="true"></span><b>' + num(store.total) + '</b> مكان في القاهرة والجيزة';
         var files = m.shards.map(function (s) { return s.file; });
@@ -785,7 +808,7 @@
       '<div class="empty"><b>مفيش نتائج</b>جرّب اسم تاني، أو غيّر النوع أو المنطقة.</div>';
     $('results').innerHTML = html;
     $('resCount').innerHTML = store.loaded
-      ? '<b>' + num(list.length) + '</b> نتيجة'
+      ? '<b>' + num(list.length) + '</b> نتيجة' + (store.done < store.shards ? ' · بنحمّل الباقي' : '')
       : 'بنحمّل الدليل…';
     $('moreBtn').hidden = list.length <= state.limit;
     $('clearQ').hidden = !state.q;
