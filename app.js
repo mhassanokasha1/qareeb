@@ -726,7 +726,12 @@
     var el = $('suggest');
     if (!el) return;
     var type = state.q ? detectSymptom(state.q) : null;
-    if (!type) { el.hidden = true; $('suggestBtn').textContent = ''; return; }
+    if (!type) {
+      el.hidden = true;
+      $('suggestBtn').textContent = '';
+      $('suggestBtn').removeAttribute('data-type');
+      return;
+    }
     $('suggestBtn').textContent = TYPE_LABEL[type];
     $('suggestBtn').setAttribute('data-type', type);
     el.hidden = false;
