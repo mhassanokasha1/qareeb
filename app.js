@@ -171,7 +171,7 @@
     var lat = typeof o.lat === 'number' ? o.lat : parseFloat(o.lat);
     var lng = typeof o.lng === 'number' ? o.lng : parseFloat(o.lng);
     if (!isFinite(lat) || !isFinite(lng)) { lat = null; lng = null; }
-    var pos = o.pos === 'exact' || o.pos === 'approx' ? o.pos : (lat === null ? 'none' : 'exact');
+    var pos = (o.pos === 'exact' || o.pos === 'approx' || o.pos === 'street') ? o.pos : (lat === null ? 'none' : 'exact');
     if (lat === null) pos = 'none';
     if (!(o.governorate || o.gov)) flags.push('gov');
     if (!(o.area || '').trim()) flags.push('area');
@@ -582,7 +582,10 @@
   function distChip(r, d) {
     var approx = r.pos === 'approx';
     var label, cls = 'dist maps';
-    if (d !== null) {
+    if (r.pos === 'street') {
+      // a street-name match is not a building: no metre-precise number here
+      label = 'على الشارع'; cls += ' approx street';
+    } else if (d !== null) {
       label = (approx ? '≈ ' : '') + km(d) + (approx ? ' · تقريبي' : '');
       if (approx) cls += ' approx';
     } else if (approx) {
@@ -831,7 +834,9 @@
   function renderNearTop(all) {
     var el = $('nearTop');
     if (!el) return;
-    var top = (all || sortByDistance()).slice(0, 3);
+    var top = (all || sortByDistance()).slice().sort(function (a, b) {
+      return (posRank(a.r) - posRank(b.r)) || (a.d - b.d);
+    }).slice(0, 3);
     if (!top.length) { el.innerHTML = ''; el.hidden = true; return; }
     el.hidden = false;
     el.innerHTML = '<div class="nearTop-h">أقرب 3 ليك</div><div class="nearTop-row">' +
@@ -841,7 +846,8 @@
         return '<article class="mini">' +
           '<div class="mini-name">' + esc(r.name) + '</div>' +
           '<div class="mini-type">' + TYPE_LABEL[r.type] + '</div>' +
-          '<div class="mini-dist' + (approx ? ' approx' : '') + '">' + (approx ? '≈ ' : '') + km(x.d) + (approx ? ' تقريبي' : '') + '</div>' +
+          '<div class="mini-dist' + (approx ? ' approx' : '') + '">' +
+            (r.pos === 'street' ? 'على الشارع' : ((approx ? '≈ ' : '') + km(x.d) + (approx ? ' تقريبي' : ''))) + '</div>' +
           (ph ? '<a class="mini-call" href="' + ph.href + '" aria-label="اتصل">اتصال</a>' : '<span class="mini-call ghost">مفيش رقم</span>') +
           '</article>';
       }).join('') + '</div>';
@@ -890,6 +896,9 @@
     return false;
   }
 
+  // a building coordinate first, then a street match, then an area centre
+  function posRank(r) { return r.pos === 'exact' ? 0 : (r.pos === 'street' ? 1 : 2); }
+
   function emergencyPool() {
     return store.list.filter(function (r) {
       return (r.type === 'hospital' || r.type === 'pharmacy') && r.lat !== null;
@@ -909,7 +918,7 @@
         if (type === 'hospital') pool = pool.filter(function (o) { return !NOT_HOSPITAL(o.name); });
         return pool
           .map(function (o) { return { o: o, d: haversine(state.pos.lat, state.pos.lng, o.lat, o.lng) }; })
-          .sort(function (a, b) { return a.d - b.d; })
+          .sort(function (a, b) { return (posRank(a.o) - posRank(b.o)) || (a.d - b.d); })
           .slice(0, 5);
       }
       var hosp = pick('hospital'), pharm = pick('pharmacy');
@@ -919,6 +928,13 @@
       }
       $('emHosp').innerHTML = emList(hosp, 'مفيش مستشفيات محمّلة.') + allBtn('hospital', 'شوف كل المستشفيات القريبة');
       $('emPharm').innerHTML = emList(pharm, 'مفيش صيدليات محمّلة.') + allBtn('pharmacy', 'شوف كل الصيدليات القريبة');
+      var exactH = hosp.filter(function (x) { return x.o.pos === 'exact'; }).length;
+      if ($('emHospNote')) {
+        $('emHospNote').textContent = exactH === hosp.length
+          ? ''
+          : 'من الخمسة دول ' + exactH + ' إحداثياتهم مبنى متأكد، والباقي على الشارع أو تقريبي.';
+        $('emHospNote').hidden = exactH === hosp.length;
+      }
       $('emHospCount').textContent = 'أقرب 5';
       $('emPharmCount').textContent = 'أقرب 5';
       // the two numbers on this screen must never be confused: 5 shown here,
