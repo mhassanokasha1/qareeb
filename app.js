@@ -765,6 +765,7 @@
       var ch = '<button class="chip" data-ntype="all" aria-pressed="true"><span class="lbl">الكل</span> <span class="n">' + num(nc.all) + '</span></button>';
       TYPE_ORDER.forEach(function (t) {
         var full = TYPE_LABEL[t], short = TYPE_LABEL_SHORT[t] || full;
+        if (!(nc[t] > 0)) return;   // nothing in the directory, no chip
         ch += '<button class="chip" data-ntype="' + t + '" aria-pressed="false"><span class="lbl">' + full + '</span><span class="lbl-s">' + short + '</span> <span class="n">' + num(nc[t] || 0) + '</span></button>';
       });
       $('nearChips').innerHTML = ch;
