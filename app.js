@@ -601,8 +601,9 @@
     return '<a class="ratebtn" href="' + mapsHref(r) + '" target="_blank" rel="noopener noreferrer">شوف التقييم على الخرائط</a>';
   }
 
-  function cardHTML(r) {
-    var d = distanceFor(r);
+  function cardHTML(r, opt) {
+    opt = opt || {};
+    var d = opt.d !== undefined ? opt.d : distanceFor(r);
     var approx = r.pos === 'approx';
     var meta = [];
     if (r.specialty && r.specialty !== TYPE_LABEL[r.type]) meta.push(esc(r.specialty));
@@ -614,8 +615,8 @@
       distHTML = '<span class="distfb">' + (r.address ? esc(r.address) : 'العنوان مش متسجل') + '</span>';
     }
     var callHTML = phone
-      ? '<a class="callbtn" href="' + phone.href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>' + (phone.kind === 'hotline' ? 'خط ساخن' : 'اتصال') + '</a>'
-      : '<span class="callbtn ghost">مفيش رقم</span>';
+      ? '<a class="callbtn' + (opt.em ? ' em' : '') + '" href="' + phone.href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>' + (phone.kind === 'hotline' ? 'خط ساخن' : 'اتصال') + '</a>'
+      : '<span class="callbtn ghost' + (opt.em ? ' em' : '') + '">مفيش رقم</span>';
 
     return '<article class="card">' +
       '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span>' + cardActions(r) + '</div>' +
@@ -679,38 +680,25 @@
     return out;
   }
 
-  function nearCard(item) {
-    var r = item.r, approx = r.pos === 'approx';
-    var meta = [];
-    if (r.specialty && r.specialty !== TYPE_LABEL[r.type]) meta.push(esc(r.specialty));
-    if (r.area) meta.push(esc(r.area));
-    var phone = firstDialable(r.phonesN);
-    return '<article class="card">' +
-      '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span>' + cardActions(r) + '</div>' +
-      (meta.length ? '<div class="meta">' + meta.join('<span class="dot">·</span>') + '</div>' : '') +
-      (r.address ? '<div class="addr">' + esc(r.address) + '</div>' : '') +
-      '<div class="foot">' + distChip(r, item.d) +
-      '<span class="spacer"></span>' +
-      (phone ? '<a class="callbtn" href="' + phone.href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصال</a>' : '') +
-      '</div></article>';
-  }
-
   function renderNear() {
     if (!state.pos) return;
     var all = sortByDistance();
     var lim = state.nearLimit;
     var shown = all.slice(0, lim);
     var html = '<div class="groupnote">مرتب بالمسافة الحقيقية. العلامة ≈ معناها إن إحداثيات المكان على مستوى الحي مش الشارع، فالمسافة تقريبية.</div>';
-    html += shown.map(nearCard).join('');
+    html += shown.map(function (x) { return cardHTML(x.r, { d: x.d }); }).join('');
     $('nearResults').innerHTML = html || '<div class="empty"><b>مفيش نتائج</b>جرّب نوع تاني.</div>';
     $('nearCount').innerHTML = '<b>' + num(all.length) + '</b> نتيجة قريبة';
     $('nearMore').hidden = all.length <= lim;
     var counts = { all: store.list.length };
     store.list.forEach(function (r) { counts[r.type] = (counts[r.type] || 0) + 1; });
     if (!$('nearChips').childNodes.length) {
-      var ch = '<button class="chip" data-ntype="all" aria-pressed="true">الكل</button>';
+      var nc = { all: 0 };
+      store.list.forEach(function (r) { if (r.lat !== null) { nc.all++; nc[r.type] = (nc[r.type] || 0) + 1; } });
+      var ch = '<button class="chip" data-ntype="all" aria-pressed="true"><span class="lbl">الكل</span> <span class="n">' + num(nc.all) + '</span></button>';
       TYPE_ORDER.forEach(function (t) {
-        ch += '<button class="chip" data-ntype="' + t + '" aria-pressed="false">' + TYPE_LABEL[t] + '</button>';
+        var full = TYPE_LABEL[t], short = TYPE_LABEL_SHORT[t] || full;
+        ch += '<button class="chip" data-ntype="' + t + '" aria-pressed="false"><span class="lbl">' + full + '</span><span class="lbl-s">' + short + '</span> <span class="n">' + num(nc[t] || 0) + '</span></button>';
       });
       $('nearChips').innerHTML = ch;
     }
@@ -730,27 +718,7 @@
   function emergencyPool() {
     return store.list.filter(function (r) {
       return (r.type === 'hospital' || r.type === 'pharmacy') && r.lat !== null;
-    }).map(function (r) {
-      var p = firstDialable(r.phonesN);
-      return { name: r.name, address: r.address, area: r.area, gov: r.gov, type: r.type, lat: r.lat, lng: r.lng, pos: r.pos,
-               er: r.er, ip: r.ip,
-               phones: p ? [p.label] : [], href: p ? p.href : null };
     });
-  }
-
-  function emCard(o, d) {
-    var approx = o.pos === 'approx';
-    var phone = o.href;
-    var meta = [esc(o.area), esc(o.gov)].filter(Boolean).join('<span class="sep">·</span>');
-    return '<article class="em-card">' +
-      '<div class="nm">' + esc(o.name) + '</div>' +
-      '<div class="mt">' + (d !== null ? (approx ? '≈ ' : '') + km(d) + (approx ? ' (تقريبي)' : '') : '') +
-        (meta ? '<span class="sep">·</span>' + meta : '') +
-        '<a class="em-map" href="' + mapsHref(o) + '" target="_blank" rel="noopener noreferrer" aria-label="افتح المكان على الخرايط">' + PIN + 'الخرايط</a></div>' +
-      (phone
-        ? '<a class="em-callbtn" href="' + phone + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصل ' + esc(o.phones[0]) + '</a>'
-        : '<span class="em-callbtn disabled">مفيش رقم في الدليل</span>') +
-      '</article>';
   }
 
   function renderEmergency() {
@@ -770,10 +738,12 @@
           .slice(0, 5);
       }
       var hosp = pick('hospital'), pharm = pick('pharmacy');
-      $('emHosp').innerHTML = (hosp.map(function (x) { return emCard(x.o, x.d); }).join('') ||
-        '<p class="em-note">مفيش مستشفيات محمّلة.</p>') + allBtn('hospital', 'شوف كل المستشفيات القريبة');
-      $('emPharm').innerHTML = (pharm.map(function (x) { return emCard(x.o, x.d); }).join('') ||
-        '<p class="em-note">مفيش صيدليات محمّلة.</p>') + allBtn('pharmacy', 'شوف كل الصيدليات القريبة');
+      function emList(arr, what) {
+        if (!arr.length) return '<div class="empty"><b>مفيش نتايج</b>' + what + '</div>';
+        return arr.map(function (x) { return cardHTML(x.o, { d: x.d, em: true }); }).join('');
+      }
+      $('emHosp').innerHTML = emList(hosp, 'مفيش مستشفيات محمّلة.') + allBtn('hospital', 'شوف كل المستشفيات القريبة');
+      $('emPharm').innerHTML = emList(pharm, 'مفيش صيدليات محمّلة.') + allBtn('pharmacy', 'شوف كل الصيدليات القريبة');
       $('emHospCount').textContent = 'أقرب 5';
       $('emPharmCount').textContent = 'أقرب 5';
       // the two numbers on this screen must never be confused: 5 shown here,
