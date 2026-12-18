@@ -37,7 +37,6 @@
     nearSort: []
   };
 
-  var urgent = { loaded: false, items: [] };
 
   // ---------- helpers ----------
   function $(id) { return document.getElementById(id); }
@@ -47,7 +46,7 @@
     });
   }
   function norm(s) {
-    return String(s == null ? '' : s)
+    return arDigits(String(s == null ? '' : s))
       .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
       .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
       .replace(/\u0649/g, '\u064A')
@@ -84,6 +83,55 @@
     };
   }
 
+
+  // ---------- phone normalisation ----------
+  function normPhone(raw) {
+    var d = String(raw == null ? '' : raw).replace(/\D/g, '');
+    if (!d) return null;
+    if (d.indexOf('0020') === 0) d = d.slice(2);
+    if (d.indexOf('20') === 0 && d.length > 10) d = '0' + d.slice(2);
+    if (d.length === 11 && /^01[0125]/.test(d)) return { href: '+20' + d.slice(1), label: d, kind: 'mobile' };
+    if (d.length === 10 && /^1[0125]/.test(d)) return { href: '+20' + d, label: '0' + d, kind: 'mobile' };
+    if (d.length === 9 && /^[23]/.test(d)) return { href: '+20' + d, label: '0' + d, kind: 'landline' };
+    if (d.length === 8 && /^[23]/.test(d)) return { href: '+202' + d, label: '02' + d, kind: 'landline' };
+    if (d.length >= 3 && d.length <= 6) return { href: 'tel:' + d, label: d, kind: 'hotline' };
+    return { href: null, label: d, kind: 'invalid' };
+  }
+  function firstDialable(list) {
+    for (var i = 0; i < (list || []).length; i++) {
+      var p = normPhone(list[i]);
+      if (p && p.href) return p;
+    }
+    return null;
+  }
+  function arDigits(s) {
+    return String(s == null ? '' : s).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); });
+  }
+
+  var SYN = {
+    'دكتور': ['طبيب'], 'دكتوره': ['طبيب'], 'د': ['طبيب'], 'دكتوراه': ['طبيب'],
+    'مستوصف': ['عياده', 'مركز'], 'مركز': ['عياده'], 'مراكز': ['عياده'], 'عيادات': ['عياده'],
+    'ضرس': ['اسنان'], 'حشو': ['اسنان'], 'عصب': ['اسنان'], 'تقويم': ['اسنان'], 'تنظيف': ['اسنان'], 'جلسه': ['اسنان'],
+    'مختبر': ['معمل'], 'تحليل': ['معمل'], 'تحاليل': ['معمل'],
+    'رنين': ['اشعه'], 'سونار': ['اشعه'], 'مقطعيه': ['اشعه'], 'اكس': ['اشعه'],
+    'نظارات': ['بصريات'], 'عيون': ['بصريات', 'عيون'],
+    'تمارين': ['علاج', 'طبيعي'], 'فيزيو': ['علاج', 'طبيعي'],
+    'صيدليه': ['صيدليه'], 'صيدليات': ['صيدليه'],
+    'مستشفي': ['مستشفي'], 'مستشفيات': ['مستشفي']
+  };
+  var TYPE_WORDS = {
+    hospital: ['مستشفي', 'طبيب'],
+    clinic: ['عياده', 'طبيب'],
+    lab: ['معمل', 'تحاليل'],
+    pharmacy: ['صيدليه'],
+    dental: ['اسنان', 'طبيب', 'ضرس'],
+    optics: ['بصريات', 'نظارات'],
+    physio: ['علاج', 'طبيعي'],
+    imaging: ['اشعه', 'مركز']
+  };
+  var STOP = { 'في': 1, 'من': 1, 'علي': 1, 'على': 1, 'عن': 1, 'و': 1, 'ب': 1, 'ال': 1, 'مع': 1, 'قريب': 1, 'جنب': 1 };
+
   // ---------- data ----------
   function prep(o) {
     var name = (o.name || '').trim();
@@ -110,8 +158,25 @@
       lat: lat, lng: lng, pos: pos,
       _s: ''
     };
-    rec._s = norm([rec.name, rec.name_en, rec.area, rec.specialty, TYPE_LABEL[rec.type], rec.address].join(' '));
+    rec.phonesN = phones.map(normPhone).filter(Boolean);
+    var hay = [rec.name, rec.name_en, rec.area, rec.specialty, TYPE_LABEL[rec.type], rec.address].concat(TYPE_WORDS[rec.type] || []);
+    rec._s = norm(hay.join(' ')) + ' ' + rec.phonesN.map(function (p) { return p.label; }).join(' ');
+    rec._w = ' ' + rec._s.split(/[^\w\u0600-\u06FF]+/).filter(Boolean).join(' ') + ' ';
     return rec;
+  }
+
+  function validateCoords() {
+    if (!store.areaList.length) return;
+    var centres = {};
+    store.areaList.forEach(function (a) { if (a.centerLat !== null) centres[a.name] = a; });
+    store.list.forEach(function (r) {
+      if (r.pos !== 'exact' || r.lat === null) return;
+      var a = centres[r.area];
+      if (!a) return;
+      if (haversine(a.centerLat, a.centerLng, r.lat, r.lng) > 4000) {
+        r.lat = a.centerLat; r.lng = a.centerLng; r.pos = 'approx';
+      }
+    });
   }
 
   function addRecords(arr) {
@@ -124,6 +189,7 @@
 
   function buildAreaIndex() {
     var map = {}, out = [];
+    store.list.forEach(function (r) { if (r.area) { var q = map[r.area] || (map[r.area] = { name: r.area, n: 0, ex: 0, lat: 0, lng: 0, allLat: 0, allLng: 0, all: 0, gov: r.gov }); q.n++; } });
     store.list.forEach(function (r) {
       if (!r.area || r.lat === null) return;
       var a = map[r.area];
@@ -190,15 +256,14 @@
         store.shards = (m.shards || []).length;
         $('heroStat').innerHTML = '<b>' + num(store.total) + '</b> مكان في القاهرة والجيزة';
         var files = m.shards.map(function (s) { return s.file; });
-        // first shard lands first so the list is usable while the rest streams in
-        var first = fetchShard(files[0]);
-        var rest = files.slice(1).map(fetchShard);
-        first.then(afterShard);
-        rest.forEach(function (p) { p.then(afterShard); });
-        Promise.all([first].concat(rest)).then(function () {
-          store.ready = true;
-          $('loadbar').hidden = true;
-          $('resHint').textContent = '';
+        // one shard first, the rest after the page is idle: the list is usable
+        // before the second request is even made.
+        fetchShard(files[0]).then(function () {
+          var rest = files.slice(1), i = 0;
+          function next() { if (i >= rest.length) return; fetchShard(rest[i++]).then(next); }
+          var kick = function () { setTimeout(next, 300); };
+          if ('requestIdleCallback' in window) requestIdleCallback(kick, { timeout: 2500 });
+          else window.addEventListener('load', kick);
         });
       })
       .catch(function () {
@@ -220,9 +285,11 @@
 
   var afterShard = debounce(function () {
     buildAreaIndex();
+    validateCoords();
     renderTypeChips();
     if (state.view === 'search') renderSearch();
     if (state.view === 'near' && state.pos) renderNear();
+    if (state.view === 'emergency' && state.pos) renderEmergency();
     var pct = store.shards ? Math.round((store.done / store.shards) * 100) : 0;
     var bar = $('loadbar');
     if (store.done < store.shards) {
@@ -237,9 +304,21 @@
   }, 60);
 
   // ---------- search ----------
+  function expand(tokens) {
+    var out = [];
+    tokens.forEach(function (t) {
+      if (STOP[t]) return;
+      out.push(t);
+      var syn = SYN[t];
+      if (syn) out = out.concat(syn);
+    });
+    return out.filter(function (v, i, a) { return a.indexOf(v) === i; });
+  }
   function matches(r, tokens) {
     for (var i = 0; i < tokens.length; i++) {
-      if (r._s.indexOf(tokens[i]) === -1) return false;
+      var t = tokens[i];
+      if (/^[0-9+]+$/.test(t)) { if (r._s.indexOf(t) === -1) return false; continue; }
+      if (r._w.indexOf(' ' + t) === -1) return false;
     }
     return true;
   }
@@ -255,8 +334,9 @@
   }
 
   function filtered() {
-    var tokens = state.q ? norm(state.q).split(' ').filter(Boolean) : [];
-    var q = tokens.join(' ');
+    var raw = state.q ? norm(state.q).split(' ').filter(Boolean) : [];
+    var tokens = expand(raw);
+    var q = raw.join(' ');
     var out = [];
     for (var i = 0; i < store.list.length; i++) {
       var r = store.list[i];
@@ -287,16 +367,18 @@
     if (r.specialty && r.specialty !== TYPE_LABEL[r.type]) meta.push(esc(r.specialty));
     if (r.area) meta.push(esc(r.area));
     if (r.gov) meta.push(esc(r.gov));
-    var phone = r.phones[0];
+    var phone = firstDialable(r.phones);
     var distHTML = '';
     if (d !== null) {
       distHTML = '<span class="dist' + (approx ? ' approx' : '') + '">' +
         (approx ? '≈ ' : '') + km(d) + (approx ? ' · تقريبي' : '') + '</span>';
-    } else {
+    } else if (approx) {
+      distHTML = '<span class="dist approx">≈ موقع تقريبي</span>';
+    } else if (r.pos === 'none' && state.view === 'near') {
       distHTML = '<span class="dist approx">موقع غير متاح</span>';
     }
     var callHTML = phone
-      ? '<a class="callbtn" href="' + phoneHref(phone) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصال</a>'
+      ? '<a class="callbtn" href="' + phone.href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصال</a>'
       : '<span class="callbtn ghost">مفيش رقم</span>';
 
     return '<article class="card">' +
@@ -349,7 +431,7 @@
     var meta = [];
     if (r.specialty && r.specialty !== TYPE_LABEL[r.type]) meta.push(esc(r.specialty));
     if (r.area) meta.push(esc(r.area));
-    var phone = r.phones[0];
+    var phone = firstDialable(r.phones);
     return '<article class="card">' +
       '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span></div>' +
       (meta.length ? '<div class="meta">' + meta.join('<span class="dot">·</span>') + '</div>' : '') +
@@ -357,7 +439,7 @@
       '<div class="foot"><span class="dist' + (approx ? ' approx' : '') + '">' +
         (approx ? '≈ ' : '') + km(item.d) + (approx ? ' · تقريبي' : '') + '</span>' +
       '<span class="spacer"></span>' +
-      (phone ? '<a class="callbtn" href="' + phoneHref(phone) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصال</a>' : '') +
+      (phone ? '<a class="callbtn" href="' + phone.href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصال</a>' : '') +
       '</div></article>';
   }
 
@@ -397,58 +479,57 @@
   }
 
   // ---------- emergency ----------
-  function loadUrgent() {
-    if (urgent.loaded) return Promise.resolve(urgent.items);
-    return fetch('data/urgent.json', { cache: 'force-cache' })
-      .then(function (r) { return r.json(); })
-      .then(function (arr) {
-        urgent.items = (Array.isArray(arr) ? arr : []).map(function (o) {
-          return {
-            name: o.n || o.name || '', phones: o.p || o.phones || [], area: o.a || o.area || '',
-            gov: o.g || o.governorate || '', type: o.t || o.type || '',
-            lat: o.lat, lng: o.lng, pos: o.pos || 'exact'
-          };
-        }).filter(function (o) { return o.name && isFinite(o.lat) && isFinite(o.lng); });
-        urgent.loaded = true;
-        return urgent.items;
-      })
-      .catch(function () { return []; });
+  function emergencyPool() {
+    return store.list.filter(function (r) {
+      return (r.type === 'hospital' || r.type === 'pharmacy') && r.lat !== null;
+    }).map(function (r) {
+      var p = firstDialable(r.phones);
+      return { name: r.name, area: r.area, gov: r.gov, type: r.type, lat: r.lat, lng: r.lng, pos: r.pos,
+               phones: p ? [p.label] : [], href: p ? p.href : null };
+    });
   }
 
   function emCard(o, d) {
     var approx = o.pos === 'approx';
-    var phone = o.phones[0];
+    var phone = o.href;
     var meta = [esc(o.area), esc(o.gov)].filter(Boolean).join('<span class="sep">·</span>');
     return '<article class="em-card">' +
       '<div class="nm">' + esc(o.name) + '</div>' +
       '<div class="mt">' + (d !== null ? (approx ? '≈ ' : '') + km(d) + (approx ? ' (تقريبي)' : '') : '') +
         (meta ? '<span class="sep">·</span>' + meta : '') + '</div>' +
       (phone
-        ? '<a class="em-callbtn" href="' + phoneHref(phone) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصل ' + esc(phone) + '</a>'
+        ? '<a class="em-callbtn" href="' + phone + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصل ' + esc(o.phones[0]) + '</a>'
         : '<span class="em-callbtn disabled">مفيش رقم في الدليل</span>') +
       '</article>';
   }
 
   function renderEmergency() {
     if (!state.pos) return;
-    loadUrgent().then(function (items) {
+    (function () {
+      var items = emergencyPool();
+      // real coordinates first: an approximate one can be a kilometre off,
+      // so it only fills a gap and is always labelled.
       function pick(type) {
-        return items.filter(function (o) { return o.type === type; })
+        var pool = items.filter(function (o) { return o.type === type; })
           .map(function (o) { return { o: o, d: haversine(state.pos.lat, state.pos.lng, o.lat, o.lng) }; })
-          .sort(function (a, b) { return a.d - b.d; })
-          .slice(0, 3);
+          .sort(function (a, b) { return a.d - b.d; });
+        var exact = pool.filter(function (x) { return x.o.pos === 'exact'; });
+        var approx = pool.filter(function (x) { return x.o.pos !== 'exact'; });
+        var out = exact.slice(0, 3);
+        if (out.length < 3) out = out.concat(approx.slice(0, 3 - out.length));
+        return out;
       }
       var hosp = pick('hospital'), pharm = pick('pharmacy');
       $('emHosp').innerHTML = hosp.map(function (x) { return emCard(x.o, x.d); }).join('') ||
         '<p class="em-note">مفيش مستشفيات محمّلة.</p>';
       $('emPharm').innerHTML = pharm.map(function (x) { return emCard(x.o, x.d); }).join('') ||
         '<p class="em-note">مفيش صيدليات محمّلة.</p>';
-      $('emHospCount').textContent = '٣ أقرب';
-      $('emPharmCount').textContent = '٣ أقرب';
+      $('emHospCount').textContent = 'أقرب 3';
+      $('emPharmCount').textContent = 'أقرب 3';
       $('emNeedLoc').hidden = true;
       $('emBody').hidden = false;
       $('emState').textContent = 'الأقرب لمكانك: ' + state.pos.label;
-    });
+    })();
   }
 
   function emLocate() {
@@ -474,10 +555,7 @@
       b.setAttribute('aria-current', String(b.getAttribute('data-view') === v));
     });
     document.body.classList.toggle('emergency-on', v === 'emergency');
-    if (v === 'emergency') {
-      loadUrgent();
-      if (state.pos) renderEmergency();
-    }
+    if (v === 'emergency' && state.pos) renderEmergency();
     if (v === 'near' && !state.pos) { /* wait for the button */ }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -488,7 +566,7 @@
     document.body.classList.toggle('light', mode !== 'dark');
     try { localStorage.setItem('qareeb-theme', mode); } catch (e) {}
     var meta = $('themeColor');
-    if (meta) meta.setAttribute('content', mode === 'dark' ? '#050b09' : '#e9edfa');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#071310' : '#eef4ef');
     var icon = $('themeIcon');
     if (icon) {
       icon.innerHTML = mode === 'dark'
