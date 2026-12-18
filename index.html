@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>قريب — دليل طبي للقاهرة والجيزة</title>
+<meta name="description" content="دليل مجاني لأطباء ومستشفيات وصيدليات ومعامل القاهرة والجيزة. ابحث بالاسم أو التخصص أو المنطقة، وشوف الأقرب ليك بالمسافة، واتصل بضغطة.">
+<meta name="theme-color" content="#e9edfa" id="themeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="قريب">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="site.css?v=1">
+<link rel="preload" href="data/manifest.json" as="fetch" crossorigin="anonymous">
+</head>
+<body class="light">
+
+<div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+
+<div class="wrap">
+
+  <header class="topbar g">
+    <a class="brand" href="./" aria-label="قريب — الرئيسية">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2c-4.4 0-8 3.4-8 7.6 0 5.6 8 10 8 10s8-4.4 8-10c0-4.2-3.6-7.6-8-7.6Z" fill="#fff" fill-opacity=".95"/><path d="M12 6.6v8M8 10.6h8" stroke="#5b3ce0" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </span>
+      <span>
+        <b>قريب</b>
+        <small>دليل طبي · القاهرة والجيزة</small>
+      </span>
+    </a>
+    <button class="iconbtn" id="installBtn" type="button" hidden aria-label="ثبّت التطبيق على الشاشة الرئيسية" title="ثبّت التطبيق">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
+    </button>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+    </button>
+  </header>
+
+  <div class="offline" id="offline" hidden>مفيش إنترنت دلوقتي — بنعرض البيانات المحفوظة على جهازك.</div>
+
+  <!-- ============ SEARCH ============ -->
+  <section class="view" id="view-search" aria-label="البحث">
+    <div class="hero">
+      <h1>دليل طبي للقاهرة والجيزة</h1>
+      <p>أطباء ومستشفيات وصيدليات ومعامل وأسنان وبصريات وعلاج طبيعي، في مكان واحد — ببلاش ومن غير تسجيل.</p>
+      <div class="stat" id="heroStat"><b>…</b> مكان في القاهرة والجيزة</div>
+    </div>
+
+    <div class="searchsheet g">
+      <div class="searchrow">
+        <label class="searchfield">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16.2 16.2 4 4"/></svg>
+          <input id="q" type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
+                 placeholder="اسم الدكتور أو المكان أو المنطقة" aria-label="ابحث بالاسم أو التخصص أو المنطقة">
+          <button class="clearbtn" id="clearQ" type="button" hidden aria-label="مسح البحث">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </label>
+      </div>
+
+      <div class="chiprow" id="typeChips" role="group" aria-label="نوع المكان"></div>
+
+      <div class="filterrow">
+        <div class="selwrap">
+          <select id="areaSel" aria-label="المنطقة"><option value="">كل المناطق</option></select>
+        </div>
+        <div class="selwrap">
+          <select id="govSel" aria-label="المحافظة">
+            <option value="">القاهرة والجيزة</option>
+            <option value="القاهرة">القاهرة</option>
+            <option value="الجيزة">الجيزة</option>
+          </select>
+        </div>
+        <div class="selwrap">
+          <select id="specSel" aria-label="التخصص"><option value="">كل التخصصات</option></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="resmeta"><span id="resCount">بنحمّل الدليل…</span><span id="resHint"></span></div>
+    <div class="loadbar" id="loadbar"><i></i></div>
+    <div class="list" id="results"></div>
+    <button class="morebtn" id="moreBtn" type="button" hidden>عرض المزيد</button>
+  </section>
+
+  <!-- ============ NEAREST ============ -->
+  <section class="view" id="view-near" aria-label="الأقرب ليا" hidden>
+    <div class="hero">
+      <h1>الأقرب ليك</h1>
+      <p>بنستخدم مكانك دلوقتي ونجيب أقرب الأماكن بالمسافة، مع زرار اتصال في كل واحد.</p>
+    </div>
+
+    <div class="locatebox g" id="locateBox">
+      <h2>حدّد مكانك</h2>
+      <p>اضغط الزرار ووافق على إذن الموقع، ونرتّب لك الأقرب الأول.</p>
+      <button class="bigbtn" id="locateBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        الأقرب ليا
+      </button>
+      <button class="bigbtn ghost" id="manualBtn" type="button">مش عارف أحدد مكاني؟ اختار منطقتك</button>
+      <div class="em-pick hidden" id="manualPick" style="text-align:start">
+        <label for="myArea" style="font-size:12.5px;font-weight:700;margin-bottom:6px;display:block">منطقتك</label>
+        <div class="selwrap"><select id="myArea" aria-label="اختار منطقتك"><option value="">اختار منطقة…</option></select></div>
+      </div>
+    </div>
+
+    <div id="nearBody" hidden>
+      <div class="posline" style="margin-top:12px">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+        <span id="posText">—</span>
+        <span class="spacer"></span>
+        <button id="reLocate" type="button">تحديث</button>
+      </div>
+      <div class="chiprow" id="nearChips" role="group" aria-label="فلتر النوع"></div>
+      <div class="resmeta"><span id="nearCount"></span><span id="nearHint"></span></div>
+      <div class="list" id="nearResults"></div>
+      <button class="morebtn" id="nearMore" type="button" hidden>عرض المزيد</button>
+    </div>
+  </section>
+
+  <!-- ============ EMERGENCY ============ -->
+  <section class="view" id="view-emergency" aria-label="طوارئ" hidden>
+    <div class="em-head">
+      <span class="em-dot" aria-hidden="true"></span>
+      <h1>طوارئ</h1>
+    </div>
+
+    <a class="em-call" href="tel:123" aria-label="اتصل بالإسعاف 123">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>
+      <span>
+        <span class="num">123</span>
+        <span class="lbl">الإسعاف</span>
+        <span class="sub">مجاني ويعمل 24 ساعة</span>
+      </span>
+    </a>
+
+    <p class="em-note" id="emState">بنحدد مكانك عشان نعرض أقرب مستشفى وأقرب صيدلية.</p>
+
+    <div id="emNeedLoc">
+      <button class="bigbtn" id="emLocate" type="button" style="background:var(--em);box-shadow:none;margin-top:0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        حدّد مكاني
+      </button>
+      <div class="em-pick">
+        <label for="emArea">أو اختار منطقتك</label>
+        <div class="selwrap"><select id="emArea"><option value="">اختار منطقة…</option></select></div>
+      </div>
+    </div>
+
+    <div id="emBody" hidden>
+      <div class="em-sec">
+        <h2>أقرب مستشفى <span class="cnt" id="emHospCount"></span></h2>
+        <div id="emHosp"></div>
+      </div>
+      <div class="em-sec">
+        <h2>أقرب صيدلية <span class="cnt" id="emPharmCount"></span></h2>
+        <div id="emPharm"></div>
+      </div>
+      <p class="em-note">الترتيب بالمسافة على خط مستقيم من مكانك، ومش معناه إن المكان شغال دلوقتي. الأرقام من دليل مقدمي الخدمة، والمواقع المعلّمة بـ«تقريبي» معمولة على مركز المنطقة.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p><b>قريب</b> — دليل مجاني لمقدمي الخدمة الطبية في القاهرة والجيزة. الموقع مش تابع لأي جهة حكومية أو شركة تأمين، والبيانات معروضة كما وصلت من دليل مقدمي الخدمة.</p>
+    <p>المواقع المعلّمة بـ«تقريبي» مبنية على مركز المنطقة، مش على عنوان دقيق. في حالة الطوارئ اتصل بالإسعاف 123 الأول.</p>
+  </footer>
+</div>
+
+<nav class="tabbar" aria-label="أقسام الموقع">
+  <button type="button" data-view="search" aria-current="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16.2 16.2 4 4"/></svg>
+    بحث
+  </button>
+  <button type="button" data-view="near">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+    الأقرب ليا
+  </button>
+  <button type="button" data-view="emergency" class="em-tab">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>
+    طوارئ
+  </button>
+</nav>
+
+<script src="app.js?v=1" defer></script>
+</body>
+</html>
