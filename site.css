@@ -180,9 +180,10 @@ body.emergency-on .bg{ display:none; }
 
 /* ---------- search ---------- */
 .searchsheet{ padding:10px; border-radius:20px; }
-.searchrow{ display:flex; align-items:center; gap:8px; }
+.searchrow{ display:flex; align-items:center; gap:8px; min-width:0; }
+.searchrow > *{ min-width:0; }
 .searchfield{
-  display:flex; align-items:center; gap:9px; flex:1;
+  display:flex; align-items:center; gap:9px; flex:1; min-width:0;
   height:var(--tap); padding:0 13px;
   border-radius:14px;
   background:var(--bg-solid);
