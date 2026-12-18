@@ -549,9 +549,8 @@
         // for hospitals, a row without an emergency room or inpatient service is
         // not an emergency destination, whatever its type says
         if (type === 'hospital') {
-          var real = pool.filter(function (x) { return x.o.er || x.o.ip; });
-          if (real.length >= 3) pool = real;
-          else pool = real.concat(pool.filter(function (x) { return !(x.o.er || x.o.ip); }));
+          // only places that actually take emergencies: ER or inpatient service
+          pool = pool.filter(function (x) { return x.o.er || x.o.ip; });
         }
         var exact = pool.filter(function (x) { return x.o.pos === 'exact'; });
         var approx = pool.filter(function (x) { return x.o.pos !== 'exact'; });
