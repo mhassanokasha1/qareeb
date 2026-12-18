@@ -308,6 +308,25 @@ select:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible
   display:inline-flex; align-items:center; gap:4px;
 }
 .dist.approx{ background:transparent; border:1px dashed var(--line); color:var(--faint); font-weight:600; }
+a.dist{
+  text-decoration:none; cursor:pointer;
+  border:1px solid var(--line); background:var(--tint);
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .1s ease, background .15s ease;
+}
+a.dist svg{ width:11px; height:11px; opacity:.75; flex:none; }
+a.dist:hover{ background:color-mix(in srgb, var(--tint) 60%, var(--ink) 6%); }
+a.dist:active{ transform:scale(.95); }
+a.dist.approx{ background:transparent; border:1px dashed var(--line); }
+a.dist:focus-visible{ outline:2px solid var(--g1); outline-offset:2px; }
+.em-card .em-map{
+  display:inline-flex; align-items:center; gap:4px; margin-inline-start:8px;
+  font-size:11.5px; font-weight:700; text-decoration:none; color:var(--ink);
+  padding:3px 8px; border-radius:8px; border:1px solid var(--line); background:var(--tint);
+  -webkit-tap-highlight-color:transparent;
+}
+.em-card .em-map svg{ width:11px; height:11px; opacity:.75; }
+.em-card .em-map:active{ transform:scale(.96); }
 
 .callbtn{
   height:38px; padding:0 16px; border-radius:12px; border:0;

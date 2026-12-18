@@ -373,6 +373,36 @@
     return out;
   }
 
+  // one tap from a distance to the place on the map: real coordinates when we
+  // have them, otherwise a name+address search so it never lands on a wrong pin
+  function mapsHref(r) {
+    var base = 'https://www.google.com/maps/search/?api=1&query=';
+    if (r.pos === 'exact' && r.lat !== null && r.lng !== null) {
+      return base + r.lat + ',' + r.lng;
+    }
+    var q = [r.name, r.address, r.area, r.gov].filter(Boolean).join(' ');
+    return base + encodeURIComponent(q);
+  }
+
+  var PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.6" r="2.6"/></svg>';
+
+  function distChip(r, d) {
+    var approx = r.pos === 'approx';
+    var label, cls = 'dist maps';
+    if (d !== null) {
+      label = (approx ? '≈ ' : '') + km(d) + (approx ? ' · تقريبي' : '');
+      if (approx) cls += ' approx';
+    } else if (approx) {
+      label = '≈ موقع تقريبي'; cls += ' approx';
+    } else if (r.pos === 'none') {
+      label = 'موقع غير متاح'; cls += ' approx';
+    } else {
+      return '';
+    }
+    return '<a class="' + cls + '" href="' + mapsHref(r) + '" target="_blank" rel="noopener noreferrer"' +
+      ' aria-label="افتح المكان على الخرايط" title="افتح على الخرايط">' + PIN + '<span>' + label + '</span></a>';
+  }
+
   function distanceFor(r) {
     if (!state.pos || r.lat === null) return null;
     return haversine(state.pos.lat, state.pos.lng, r.lat, r.lng);
@@ -386,15 +416,7 @@
     if (r.area) meta.push(esc(r.area));
     if (r.gov) meta.push(esc(r.gov));
     var phone = firstDialable(r.phonesN);
-    var distHTML = '';
-    if (d !== null) {
-      distHTML = '<span class="dist' + (approx ? ' approx' : '') + '">' +
-        (approx ? '≈ ' : '') + km(d) + (approx ? ' · تقريبي' : '') + '</span>';
-    } else if (approx) {
-      distHTML = '<span class="dist approx">≈ موقع تقريبي</span>';
-    } else if (r.pos === 'none' && state.view === 'near') {
-      distHTML = '<span class="dist approx">موقع غير متاح</span>';
-    }
+    var distHTML = distChip(r, d);
     var callHTML = phone
       ? '<a class="callbtn" href="' + phone.href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>' + (phone.kind === 'hotline' ? 'خط ساخن' : 'اتصال') + '</a>'
       : '<span class="callbtn ghost">مفيش رقم</span>';
@@ -468,8 +490,7 @@
       '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span></div>' +
       (meta.length ? '<div class="meta">' + meta.join('<span class="dot">·</span>') + '</div>' : '') +
       (r.address ? '<div class="addr">' + esc(r.address) + '</div>' : '') +
-      '<div class="foot"><span class="dist' + (approx ? ' approx' : '') + '">' +
-        (approx ? '≈ ' : '') + km(item.d) + (approx ? ' · تقريبي' : '') + '</span>' +
+      '<div class="foot">' + distChip(r, item.d) +
       '<span class="spacer"></span>' +
       (phone ? '<a class="callbtn" href="' + phone.href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصال</a>' : '') +
       '</div></article>';
@@ -516,7 +537,7 @@
       return (r.type === 'hospital' || r.type === 'pharmacy') && r.lat !== null;
     }).map(function (r) {
       var p = firstDialable(r.phonesN);
-      return { name: r.name, area: r.area, gov: r.gov, type: r.type, lat: r.lat, lng: r.lng, pos: r.pos,
+      return { name: r.name, address: r.address, area: r.area, gov: r.gov, type: r.type, lat: r.lat, lng: r.lng, pos: r.pos,
                er: r.er, ip: r.ip,
                phones: p ? [p.label] : [], href: p ? p.href : null };
     });
@@ -529,7 +550,8 @@
     return '<article class="em-card">' +
       '<div class="nm">' + esc(o.name) + '</div>' +
       '<div class="mt">' + (d !== null ? (approx ? '≈ ' : '') + km(d) + (approx ? ' (تقريبي)' : '') : '') +
-        (meta ? '<span class="sep">·</span>' + meta : '') + '</div>' +
+        (meta ? '<span class="sep">·</span>' + meta : '') +
+        '<a class="em-map" href="' + mapsHref(o) + '" target="_blank" rel="noopener noreferrer" aria-label="افتح المكان على الخرايط">' + PIN + 'الخرايط</a></div>' +
       (phone
         ? '<a class="em-callbtn" href="' + phone + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصل ' + esc(o.phones[0]) + '</a>'
         : '<span class="em-callbtn disabled">مفيش رقم في الدليل</span>') +
