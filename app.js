@@ -384,7 +384,7 @@
     if (r.specialty && r.specialty !== TYPE_LABEL[r.type]) meta.push(esc(r.specialty));
     if (r.area) meta.push(esc(r.area));
     if (r.gov) meta.push(esc(r.gov));
-    var phone = firstDialable(r.phones);
+    var phone = firstDialable(r.phonesN);
     var distHTML = '';
     if (d !== null) {
       distHTML = '<span class="dist' + (approx ? ' approx' : '') + '">' +
@@ -462,7 +462,7 @@
     var meta = [];
     if (r.specialty && r.specialty !== TYPE_LABEL[r.type]) meta.push(esc(r.specialty));
     if (r.area) meta.push(esc(r.area));
-    var phone = firstDialable(r.phones);
+    var phone = firstDialable(r.phonesN);
     return '<article class="card">' +
       '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span></div>' +
       (meta.length ? '<div class="meta">' + meta.join('<span class="dot">·</span>') + '</div>' : '') +
@@ -514,7 +514,7 @@
     return store.list.filter(function (r) {
       return (r.type === 'hospital' || r.type === 'pharmacy') && r.lat !== null;
     }).map(function (r) {
-      var p = firstDialable(r.phones);
+      var p = firstDialable(r.phonesN);
       return { name: r.name, area: r.area, gov: r.gov, type: r.type, lat: r.lat, lng: r.lng, pos: r.pos,
                phones: p ? [p.label] : [], href: p ? p.href : null };
     });
