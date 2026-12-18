@@ -505,7 +505,7 @@ body.dark .hero .wm{ color:var(--g2); opacity:.07; }
 /* ---------- floating emergency bubble ---------- */
 .emfab{
   position:fixed; z-index:39;
-  inset-inline-start:14px;
+  left:auto; right:14px;
   bottom:calc(76px + env(safe-area-inset-bottom));
   width:60px; height:60px; border-radius:50%;
   border:0; cursor:pointer;
@@ -534,10 +534,10 @@ body.dark .hero .wm{ color:var(--g2); opacity:.07; }
 }
 body.emergency-on .emfab{ display:none; }
 @media (min-width:820px){
-  .emfab{ bottom:24px; inset-inline-start:auto; inset-inline-end:24px; width:64px; height:64px; font-size:10px; }
+  .emfab{ bottom:24px; left:auto; right:24px; width:64px; height:64px; font-size:10px; }
 }
 @media (max-width:360px){
-  .emfab{ width:54px; height:54px; inset-inline-start:10px; bottom:calc(72px + env(safe-area-inset-bottom)); font-size:9px; }
+  .emfab{ width:54px; height:54px; left:auto; right:10px; bottom:calc(72px + env(safe-area-inset-bottom)); font-size:9px; }
   .emfab svg{ width:20px; height:20px; }
 }
 
