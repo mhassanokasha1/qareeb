@@ -657,6 +657,7 @@ body.emergency-on .tabbar .em-tab{ background:var(--em); }
 .rate span{ opacity:.75; }
 .ratebtn{
   display:inline-flex; align-items:center; margin:2px 0 5px;
+  width:max-content; max-width:100%; align-self:flex-start; justify-self:start;
   font-size:11px; font-weight:700; color:var(--muted); text-decoration:none;
   border:1px solid var(--line); border-radius:8px; padding:3px 9px;
   background:var(--card);

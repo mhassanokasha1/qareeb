@@ -6,7 +6,7 @@
   'use strict';
 
   var TYPE_LABEL = {
-    hospital: 'مستشفى', clinic: 'عيادة', lab: 'معمل تحاليل', pharmacy: 'صيدلية',
+    hospital: 'مستشفى', clinic: 'عيادة', lab: 'تحاليل', pharmacy: 'صيدلية',
     dental: 'أسنان', optics: 'بصريات', physio: 'علاج طبيعي', imaging: 'أشعة', other: 'مرفق طبي'
   };
   var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
