@@ -179,6 +179,9 @@
     var hay = [rec.name, rec.name_en, rec.area, rec.specialty, TYPE_LABEL[rec.type], rec.address].concat(TYPE_WORDS[rec.type] || []);
     rec.chain = o.chain || '';
     rec.er = !!o.er; rec.ip = !!o.ip;
+    // a rating only ever comes from the data; never invented here
+    rec.rating = (typeof o.rating === 'number' && o.rating > 0) ? o.rating : null;
+    rec.ratingCount = (typeof o.ratingCount === 'number') ? o.ratingCount : (typeof o.rating_count === 'number' ? o.rating_count : null);
     rec._s = norm(hay.join(' ')) + ' ' + rec.phonesN.map(function (p) { return p.label; }).join(' ');
     rec._w = ' ' + rec._s.split(/[^\w\u0600-\u06FF]+/).filter(Boolean).join(' ') + ' ';
     return rec;
@@ -543,6 +546,14 @@
       '<a class="ico sharebtn" href="https://wa.me/?text=' + encodeURIComponent(shareText(r)) + '" target="_blank" rel="noopener noreferrer" data-k="' + esc(favKey(r)) + '" aria-label="مشاركة على واتساب" title="مشاركة">' + SHARE + '</a>';
   }
 
+  function ratingHTML(r) {
+    if (r.rating) {
+      return '<div class="rate"><b>★ ' + r.rating.toFixed(1) + '</b>' +
+        (r.ratingCount ? ' <span>(' + num(r.ratingCount) + ')</span>' : '') + '</div>';
+    }
+    return '<a class="ratebtn" href="' + mapsHref(r) + '" target="_blank" rel="noopener noreferrer">شوف التقييم على الخرائط</a>';
+  }
+
   function cardHTML(r) {
     var d = distanceFor(r);
     var approx = r.pos === 'approx';
@@ -558,6 +569,7 @@
 
     return '<article class="card">' +
       '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span>' + cardActions(r) + '</div>' +
+      ratingHTML(r) +
       (meta.length ? '<div class="meta">' + meta.join('<span class="dot">·</span>') + '</div>' : '') +
       (r.address ? '<div class="addr">' + esc(r.address) + '</div>' : '') +
       '<div class="foot">' + distHTML + '<span class="spacer"></span>' + callHTML + '</div>' +
