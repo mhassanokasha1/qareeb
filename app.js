@@ -265,10 +265,11 @@
     } else {
       store.list.forEach(function (r) { counts[r.type] = (counts[r.type] || 0) + 1; });
     }
-    var html = '<button class="chip" data-type="all" aria-pressed="' + (state.type === 'all') + '">الكل <span class="n">' + num(counts.all) + '</span></button>';
+    var html = '<button class="chip" data-type="all" aria-pressed="' + (state.type === 'all') + '">' +
+      '<span class="lbl">الكل</span> <span class="n">' + num(counts.all) + '</span></button>';
     TYPE_ORDER.forEach(function (t) {
       html += '<button class="chip" data-type="' + t + '" aria-pressed="' + (state.type === t) + '">' +
-        TYPE_LABEL[t] + ' <span class="n">' + num(counts[t] || 0) + '</span></button>';
+        '<span class="lbl">' + TYPE_LABEL[t] + '</span> <span class="n">' + num(counts[t] || 0) + '</span></button>';
     });
     $('typeChips').innerHTML = html;
   }

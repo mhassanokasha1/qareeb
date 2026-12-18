@@ -57,6 +57,7 @@ body.light{
   --blob1:rgba(18,133,92,.10);
   --blob2:rgba(201,162,39,.10);
   --blob3:rgba(47,174,122,.07);
+  --card:#ffffff;
   --em:#c1121f;
   --bar:rgba(253,255,254,.95);
   --em-bg:#fffdfb;
@@ -86,6 +87,7 @@ body.dark{
   --blob1:rgba(51,199,157,.15);
   --blob2:rgba(217,178,95,.10);
   --blob3:rgba(143,227,198,.09);
+  --card:#0e1d19;
   --em:#ff6b6b;
   --bar:rgba(8,20,17,.95);
   --em-bg:#0b0a0a;
@@ -603,3 +605,24 @@ body.emergency-on .tabbar .em-tab{ background:var(--em); }
 .sortrow .chip{ font-size:11.5px; padding:5px 11px; }
 .foot .visits{ font-size:11.5px; color:var(--faint); letter-spacing:.02em; }
 .foot .visits b{ color:var(--ink); font-weight:800; font-variant-numeric:tabular-nums; }
+
+/* ---------- type chips: even tiles ---------- */
+#typeChips{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;
+  align-items:stretch;
+}
+#typeChips .chip{
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  height:42px; padding:0 8px; margin:0;
+  border-radius:11px; border:1px solid var(--line);
+  background:var(--card); color:var(--ink);
+  font-size:12.5px; font-weight:700; line-height:1;
+  white-space:nowrap; overflow:hidden;
+}
+#typeChips .chip[data-type="all"]{ grid-column:1 / -1; }
+#typeChips .chip .lbl{ min-width:0; overflow:hidden; text-overflow:ellipsis; }
+#typeChips .chip .n{ flex:none; font-size:10.5px; font-weight:700; opacity:.6; font-variant-numeric:tabular-nums; }
+#typeChips .chip[aria-pressed="true"]{ background:var(--grad); color:#fff; border-color:transparent; }
+#typeChips .chip[aria-pressed="true"] .n{ opacity:.92; }
