@@ -529,9 +529,16 @@
   var HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4S4.4 15.2 4.4 10a4.1 4.1 0 0 1 7.6-2.1A4.1 4.1 0 0 1 19.6 10c0 5.2-7.6 10.4-7.6 10.4Z"/></svg>';
   var SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8 15.8 6.7M8.2 13.2l7.6 4.1"/></svg>';
 
+  function shareText(r) {
+    var where = [r.address, r.area, r.gov].filter(Boolean).join('، ');
+    return r.name + (where ? ' — ' + where : '') + '\n' + mapsHref(r);
+  }
+
   function cardActions(r) {
+    // the share control is a real link, so it still works where the share
+    // sheet isn't available; the sheet takes over when it is
     return '<button class="ico favbtn" type="button" data-k="' + esc(favKey(r)) + '" aria-pressed="' + isFav(r) + '" aria-label="حفظ في مفضلتي" title="حفظ في مفضلتي">' + HEART + '</button>' +
-      '<button class="ico sharebtn" type="button" data-k="' + esc(favKey(r)) + '" aria-label="مشاركة" title="مشاركة">' + SHARE + '</button>';
+      '<a class="ico sharebtn" href="https://wa.me/?text=' + encodeURIComponent(shareText(r)) + '" target="_blank" rel="noopener noreferrer" data-k="' + esc(favKey(r)) + '" aria-label="مشاركة على واتساب" title="مشاركة">' + SHARE + '</a>';
   }
 
   function cardHTML(r) {
@@ -904,10 +911,9 @@
         return;
       }
       var sh = e.target.closest('.sharebtn');
-      if (sh) {
-        e.preventDefault();
+      if (sh && navigator.share) {
         var rs = findByKey(sh.getAttribute('data-k'));
-        if (rs) shareRecord(rs);
+        if (rs) { e.preventDefault(); shareRecord(rs); }
       }
     });
 
