@@ -38,7 +38,7 @@
     pos: null,          // {lat,lng,label,approx}
     nearType: 'all',
     nearLimit: PAGE,
-    nearSort: [],
+    nearSortMode: 'near',
     sort: 'relevance',   // relevance | near | az | phones
     fav: {}
   };
@@ -448,6 +448,20 @@
     el.innerHTML = html;
   }
 
+  // the same bar in the nearest tab. «الأنسب» is left out there because it
+  // ranks against a search query and that tab has none, so the chip would do
+  // nothing; the rest are identical.
+  function renderNearSortChips() {
+    var el = $('nearSortChips');
+    if (!el) return;
+    var html = '';
+    SORTS.forEach(function (x) {
+      if (x[0] === 'relevance') return;
+      html += '<button class="chip" type="button" data-nsort="' + x[0] + '" aria-pressed="' + (state.nearSortMode === x[0]) + '">' + x[1] + '</button>';
+    });
+    el.innerHTML = html;
+  }
+
   function renderFav() {
     var el = $('favResults');
     if (!el) return;
@@ -683,6 +697,11 @@
   function renderNear() {
     if (!state.pos) return;
     var all = sortByDistance();
+    if (state.nearSortMode === 'az') {
+      all.sort(function (a, b) { return a.r.name.localeCompare(b.r.name, 'ar'); });
+    } else if (state.nearSortMode === 'phones') {
+      all.sort(function (a, b) { return (b.r.phonesN.length - a.r.phonesN.length) || (a.d - b.d); });
+    }
     var lim = state.nearLimit;
     var shown = all.slice(0, lim);
     var html = '<div class="groupnote">مرتب بالمسافة الحقيقية. العلامة ≈ معناها إن إحداثيات المكان على مستوى الحي مش الشارع، فالمسافة تقريبية.</div>';
@@ -705,6 +724,7 @@
     $('nearChips').querySelectorAll('.chip').forEach(function (c) {
       c.setAttribute('aria-pressed', String(c.getAttribute('data-ntype') === state.nearType));
     });
+    renderNearSortChips();
   }
 
   // ---------- emergency ----------
@@ -936,6 +956,14 @@
       renderNear();
     });
     $('nearMore').addEventListener('click', function () { state.nearLimit += PAGE; renderNear(); });
+    if ($('nearSortChips')) {
+      $('nearSortChips').addEventListener('click', function (e) {
+        var b = e.target.closest('.chip'); if (!b) return;
+        state.nearSortMode = b.getAttribute('data-nsort');
+        state.nearLimit = PAGE;
+        renderNear();
+      });
+    }
 
     $('emLocate').addEventListener('click', emLocate);
     document.addEventListener('click', function (e) {
