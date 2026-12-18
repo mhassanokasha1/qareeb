@@ -1,7 +1,7 @@
 /* قريب — service worker: offline for everything already loaded */
-var V = 'qareeb-v1';
+var V = 'qareeb-v2';
 var CORE = [
-  './', 'index.html', 'site.css?v=7', 'app.js?v=10',
+  './', 'index.html', 'site.css?v=7', 'app.js?v=11',
   'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'favicon-32.png', 'icon-512.png'
 ];
 
@@ -43,17 +43,14 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  // data: cache first, refresh quietly in the background
+  // data: network first so a rebuilt dataset shows up, cache when offline
   if (url.pathname.indexOf('/data/') > -1) {
     e.respondWith(
-      caches.match(req).then(function (hit) {
-        var net = fetch(req).then(function (res) {
-          var copy = res.clone();
-          caches.open(V).then(function (c) { c.put(req, copy); });
-          return res;
-        }).catch(function () { return hit; });
-        return hit || net;
-      })
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(V).then(function (c) { c.put(req, copy); });
+        return res;
+      }).catch(function () { return caches.match(req); })
     );
     return;
   }

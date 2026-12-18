@@ -11,6 +11,7 @@
   };
   var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
   var PAGE = 24;
+  var DATA_V = '3';   // bump when the dataset is rebuilt
 
   var store = {
     list: [],
@@ -260,7 +261,7 @@
   }
 
   function loadData() {
-    fetch('data/manifest.json', { cache: 'no-cache' })
+    fetch('data/manifest.json?dv=' + DATA_V, { cache: 'no-cache' })
       .then(function (r) { return r.json(); })
       .then(function (m) {
         store.total = m.total || 0;
@@ -284,7 +285,7 @@
   }
 
   function fetchShard(file) {
-    return fetch('data/' + file, { cache: 'force-cache' })
+    return fetch('data/' + file + '?dv=' + DATA_V, { cache: 'force-cache' })
       .then(function (r) { return r.json(); })
       .then(function (arr) {
         if (Array.isArray(arr)) addRecords(arr);
