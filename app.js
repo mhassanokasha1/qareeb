@@ -160,7 +160,9 @@
       return { n: String(p).trim(), kind: 'unknown' };
     }).filter(function (p) { return p && p.n; });
     var flags = [];
-    var rawType = String(o.type || '').toLowerCase();
+    var rawType = String(o.type || '').toLowerCase().trim();
+    // the same kind of place can arrive under two names; both mean radiology
+    if (rawType === 'radiology') rawType = 'imaging';
     if (TYPE_LABEL[rawType] === undefined) flags.push('type');
     var type = rawType;
     if (TYPE_LABEL[type] === undefined) type = 'clinic';
