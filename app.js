@@ -11,7 +11,7 @@
   };
   var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
   var PAGE = 24;
-  var DATA_V = '4';   // bump when the dataset is rebuilt
+  var DATA_V = '5';   // bump when the dataset is rebuilt
 
   var store = {
     list: [],
