@@ -14,7 +14,7 @@
 
   var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
   var PAGE = 24;
-  var DATA_V = '8';   // bump when the dataset is rebuilt
+  var DATA_V = '9';   // bump when the dataset is rebuilt
 
   var store = {
     list: [],
@@ -330,6 +330,8 @@
     var html = '<button class="chip" data-type="all" aria-pressed="' + (state.type === 'all') + '">' +
       '<span class="lbl">الكل</span> <span class="n">' + num(counts.all) + '</span></button>';
     TYPE_ORDER.forEach(function (t) {
+      // a type with nothing in the directory gets no chip at all
+      if (store.counts && !(store.counts[t] > 0)) return;
       var full = TYPE_LABEL[t], short = TYPE_LABEL_SHORT[t] || full;
       html += '<button class="chip" data-type="' + t + '" aria-pressed="' + (state.type === t) + '">' +
         '<span class="lbl">' + full + '</span><span class="lbl-s">' + short + '</span> <span class="n">' + num(counts[t] || 0) + '</span></button>';
