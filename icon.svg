@@ -1,10 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="قريب">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5b3ce0"/><stop offset="1" stop-color="#25cdf2"/>
-    </linearGradient>
-  </defs>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e6b57"/><stop offset="1" stop-color="#1f8f74"/></linearGradient></defs>
   <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <path d="M256 96c-66 0-120 51-120 114 0 84 120 206 120 206s120-122 120-206c0-63-54-114-120-114Z" fill="#fff" fill-opacity=".96"/>
-  <path d="M256 152v116M198 210h116" stroke="#5b3ce0" stroke-width="34" stroke-linecap="round"/>
+  <g transform="translate(86 86) scale(7.08)" fill="none" stroke="#fff" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M13 27h22a11 11 0 0 1-22 0Z" stroke-width="2.9"/>
+    <path d="M24 38v4.4" stroke-width="2.9"/>
+    <path d="M17.6 43.2h12.8" stroke-width="2.9"/>
+    <path d="M14.2 43.6C9.2 40 8.2 32.6 12.6 27.2c3.6-4.4 9.8-5 13.6-1.4 2.6 2.4 2.8 6 .6 8.4" stroke-width="3"/>
+    <path d="M26.4 33.8c-1.4-2.2-1.2-4.8.6-6.6" stroke-width="3"/>
+  </g>
+  <ellipse cx="273" cy="257" rx="25" ry="20" transform="rotate(26 273 257)" fill="#fff"/>
 </svg>
