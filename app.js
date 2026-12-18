@@ -35,7 +35,9 @@
     pos: null,          // {lat,lng,label,approx}
     nearType: 'all',
     nearLimit: PAGE,
-    nearSort: []
+    nearSort: [],
+    sort: 'relevance',   // relevance | near | az | phones
+    fav: {}
   };
 
 
@@ -255,8 +257,14 @@
   }
 
   function renderTypeChips() {
-    var counts = { all: store.loaded };
-    store.list.forEach(function (r) { counts[r.type] = (counts[r.type] || 0) + 1; });
+    // numbers come from the manifest so they match the header even while the
+    // later shards are still arriving
+    var counts = { all: store.total || store.loaded };
+    if (store.counts) {
+      Object.keys(store.counts).forEach(function (k) { counts[k] = store.counts[k]; });
+    } else {
+      store.list.forEach(function (r) { counts[r.type] = (counts[r.type] || 0) + 1; });
+    }
     var html = '<button class="chip" data-type="all" aria-pressed="' + (state.type === 'all') + '">الكل <span class="n">' + num(counts.all) + '</span></button>';
     TYPE_ORDER.forEach(function (t) {
       html += '<button class="chip" data-type="' + t + '" aria-pressed="' + (state.type === t) + '">' +
@@ -270,6 +278,7 @@
       .then(function (r) { return r.json(); })
       .then(function (m) {
         store.total = m.total || 0;
+        store.counts = m.counts || null;
         store.shards = (m.shards || []).length;
         $('heroStat').innerHTML = '<span class="dot" aria-hidden="true"></span><b>' + num(store.total) + '</b> مكان في القاهرة والجيزة';
         var files = m.shards.map(function (s) { return s.file; });
@@ -289,15 +298,29 @@
       });
   }
 
-  function fetchShard(file) {
+  function fetchShard(file, attempt) {
+    attempt = attempt || 0;
     return fetch('data/' + file + '?dv=' + DATA_V, { cache: 'force-cache' })
-      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      })
       .then(function (arr) {
         if (Array.isArray(arr)) addRecords(arr);
         store.done++;
         afterShard();
       })
-      .catch(function () { store.done++; afterShard(); return null; });
+      .catch(function () {
+        // a shard can fail once on a flaky connection; try again before giving up
+        if (attempt < 2) {
+          return new Promise(function (res) { setTimeout(res, 800 * (attempt + 1)); })
+            .then(function () { return fetchShard(file, attempt + 1); });
+        }
+        store.failed = (store.failed || 0) + 1;
+        store.done++;
+        afterShard();
+        return null;
+      });
   }
 
   var afterShard = debounce(function () {
@@ -306,6 +329,7 @@
     renderTypeChips();
     if (state.view === 'search') renderSearch();
     if (state.view === 'near' && state.pos) renderNear();
+    if (state.view === 'fav') renderFav();
     if (state.view === 'emergency' && state.pos) renderEmergency();
     var pct = store.shards ? Math.round((store.done / store.shards) * 100) : 0;
     var bar = $('loadbar');
@@ -363,6 +387,51 @@
     return s;
   }
 
+  function applySort(out, terms) {
+    var mode = state.sort;
+    if (mode === 'near' && state.pos) {
+      out.sort(function (a, b) {
+        var da = a.lat === null ? Infinity : haversine(state.pos.lat, state.pos.lng, a.lat, a.lng);
+        var db = b.lat === null ? Infinity : haversine(state.pos.lat, state.pos.lng, b.lat, b.lng);
+        return da - db || a.name.localeCompare(b.name, 'ar');
+      });
+      return out;
+    }
+    if (mode === 'az') { out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); }); return out; }
+    if (mode === 'phones') {
+      out.sort(function (a, b) { return (b.phonesN.length - a.phonesN.length) || a.name.localeCompare(b.name, 'ar'); });
+      return out;
+    }
+    if (terms && terms.length) {
+      out.sort(function (a, b) { return score(b, terms) - score(a, terms) || a.name.localeCompare(b.name, 'ar'); });
+    } else {
+      out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+    }
+    return out;
+  }
+
+  var SORTS = [['relevance', 'الأنسب'], ['near', 'الأقرب'], ['az', 'أبجدي'], ['phones', 'الأكثر أرقام']];
+
+  function renderSortChips() {
+    var el = $('sortChips');
+    if (!el) return;
+    var html = '';
+    SORTS.forEach(function (x) {
+      html += '<button class="chip" type="button" data-sort="' + x[0] + '" aria-pressed="' + (state.sort === x[0]) + '">' + x[1] + '</button>';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderFav() {
+    var el = $('favResults');
+    if (!el) return;
+    var rows = store.list.filter(isFav);
+    rows.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+    el.innerHTML = rows.length ? rows.map(cardHTML).join('')
+      : '<div class="empty"><b>لسه مفيش محفوظين</b>دوس على القلب في أي كارت، وهتلاقيه هنا في أي وقت.</div>';
+    if ($('favCount')) $('favCount').innerHTML = '<b>' + num(rows.length) + '</b> مكان محفوظ على جهازك';
+  }
+
   function filtered() {
     var raw = state.q ? norm(state.q).split(' ').filter(Boolean) : [];
     var tokens = expand(raw);
@@ -378,11 +447,7 @@
       if (tokens.length && !matches(r, tokens)) continue;
       out.push(r);
     }
-    if (terms.length) {
-      out.sort(function (a, b) { return score(b, terms) - score(a, terms) || a.name.localeCompare(b.name, 'ar'); });
-    } else {
-      out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
-    }
+    applySort(out, terms);
     return out;
   }
 
@@ -421,6 +486,54 @@
     return haversine(state.pos.lat, state.pos.lng, r.lat, r.lng);
   }
 
+  // ---------- favourites ----------
+  function favKey(r) { return r.name + '|' + r.area; }
+  function loadFav() {
+    try {
+      var a = JSON.parse(localStorage.getItem('qareeb-fav') || '[]');
+      if (Array.isArray(a)) a.forEach(function (k) { state.fav[k] = 1; });
+    } catch (e) {}
+  }
+  function saveFav() {
+    try { localStorage.setItem('qareeb-fav', JSON.stringify(Object.keys(state.fav))); } catch (e) {}
+  }
+  function isFav(r) { return !!state.fav[favKey(r)]; }
+  function findByKey(k) {
+    for (var i = 0; i < store.list.length; i++) if (favKey(store.list[i]) === k) return store.list[i];
+    return null;
+  }
+  function toggleFav(r) {
+    var k = favKey(r);
+    if (state.fav[k]) delete state.fav[k]; else state.fav[k] = 1;
+    saveFav();
+    var b = document.querySelectorAll('.favbtn[data-k="' + esc(k) + '"]');
+    for (var i = 0; i < b.length; i++) b[i].setAttribute('aria-pressed', String(!!state.fav[k]));
+    if (state.view === 'fav') renderFav();
+    return !!state.fav[k];
+  }
+
+  // ---------- share ----------
+  function shareRecord(r) {
+    var url = mapsHref(r);
+    var where = [r.address, r.area, r.gov].filter(Boolean).join('، ');
+    var text = r.name + (where ? ' — ' + where : '') + '\n' + url;
+    if (navigator.share) {
+      navigator.share({ title: r.name, text: text, url: url }).catch(function () {
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+      });
+      return;
+    }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  }
+
+  var HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4S4.4 15.2 4.4 10a4.1 4.1 0 0 1 7.6-2.1A4.1 4.1 0 0 1 19.6 10c0 5.2-7.6 10.4-7.6 10.4Z"/></svg>';
+  var SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8 15.8 6.7M8.2 13.2l7.6 4.1"/></svg>';
+
+  function cardActions(r) {
+    return '<button class="ico favbtn" type="button" data-k="' + esc(favKey(r)) + '" aria-pressed="' + isFav(r) + '" aria-label="حفظ في مفضلتي" title="حفظ في مفضلتي">' + HEART + '</button>' +
+      '<button class="ico sharebtn" type="button" data-k="' + esc(favKey(r)) + '" aria-label="مشاركة" title="مشاركة">' + SHARE + '</button>';
+  }
+
   function cardHTML(r) {
     var d = distanceFor(r);
     var approx = r.pos === 'approx';
@@ -435,7 +548,7 @@
       : '<span class="callbtn ghost">مفيش رقم</span>';
 
     return '<article class="card">' +
-      '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span></div>' +
+      '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span>' + cardActions(r) + '</div>' +
       (meta.length ? '<div class="meta">' + meta.join('<span class="dot">·</span>') + '</div>' : '') +
       (r.address ? '<div class="addr">' + esc(r.address) + '</div>' : '') +
       '<div class="foot">' + distHTML + '<span class="spacer"></span>' + callHTML + '</div>' +
@@ -500,7 +613,7 @@
     if (r.area) meta.push(esc(r.area));
     var phone = firstDialable(r.phonesN);
     return '<article class="card">' +
-      '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span></div>' +
+      '<div class="top"><h3>' + esc(r.name) + '</h3><span class="badge t-' + r.type + '">' + TYPE_LABEL[r.type] + '</span>' + cardActions(r) + '</div>' +
       (meta.length ? '<div class="meta">' + meta.join('<span class="dot">·</span>') + '</div>' : '') +
       (r.address ? '<div class="addr">' + esc(r.address) + '</div>' : '') +
       '<div class="foot">' + distChip(r, item.d) +
@@ -612,7 +725,7 @@
   // ---------- views ----------
   function setView(v) {
     state.view = v;
-    ['search', 'near', 'emergency'].forEach(function (name) {
+    ['search', 'near', 'fav', 'emergency'].forEach(function (name) {
       $('view-' + name).hidden = name !== v;
     });
 
@@ -622,6 +735,7 @@
     document.body.classList.toggle('emergency-on', v === 'emergency');
     if (v === 'emergency' && state.pos) renderEmergency();
     if (v === 'near' && !state.pos) { /* wait for the button */ }
+    if (v === 'fav') renderFav();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -641,6 +755,51 @@
   }
 
   // ---------- boot ----------
+  // ---------- visitor counter ----------
+  function initVisits() {
+    var el = $('visits'), n = $('visitsN');
+    if (!el || !n) return;
+    var cached = null;
+    try { cached = localStorage.getItem('qareeb-visits'); } catch (e) {}
+    if (cached) { el.hidden = false; n.textContent = num(cached); }
+    var counted = false;
+    try { counted = sessionStorage.getItem('qareeb-hit') === '1'; } catch (e) {}
+    var url = 'https://abacus.jasoncameron.dev/' + (counted ? 'get' : 'hit') + '/qareeb-medical/visits';
+    fetch(url, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
+      .then(function (d) {
+        if (d && typeof d.value === 'number') {
+          el.hidden = false;
+          n.textContent = num(d.value);
+          try { localStorage.setItem('qareeb-visits', String(d.value)); } catch (e) {}
+          if (!counted) { try { sessionStorage.setItem('qareeb-hit', '1'); } catch (e) {} }
+        } else {
+          el.hidden = false;
+          n.textContent = cached ? num(cached) : '—';
+        }
+      })
+      .catch(function () {
+        el.hidden = false;
+        n.textContent = cached ? num(cached) : '—';
+      });
+  }
+
+  // ---------- ask for the location once, on the first visit ----------
+  function maybeAutoLocate() {
+    var asked = null;
+    try { asked = localStorage.getItem('qareeb-geo'); } catch (e) {}
+    if (asked || state.pos || !navigator.geolocation) return;
+    locate(function (err, lat, lng) {
+      if (err) { try { localStorage.setItem('qareeb-geo', 'no'); } catch (e) {} return; }
+      try { localStorage.setItem('qareeb-geo', 'yes'); } catch (e) {}
+      state.sort = 'near';
+      setPos(lat, lng, 'مكانك الحالي', false);
+      renderSortChips();
+      if (state.view === 'search') renderSearch();
+      if (state.view === 'near') renderNear();
+    });
+  }
+
   function boot() {
     var saved = null;
     try { saved = localStorage.getItem('qareeb-theme'); } catch (e) {}
@@ -735,8 +894,47 @@
       $('installBtn').hidden = true;
     });
 
+    // card actions (cards are re-rendered as HTML, so delegate from the document)
+    document.addEventListener('click', function (e) {
+      var f = e.target.closest('.favbtn');
+      if (f) {
+        e.preventDefault();
+        var rec = findByKey(f.getAttribute('data-k'));
+        if (rec) toggleFav(rec);
+        return;
+      }
+      var sh = e.target.closest('.sharebtn');
+      if (sh) {
+        e.preventDefault();
+        var rs = findByKey(sh.getAttribute('data-k'));
+        if (rs) shareRecord(rs);
+      }
+    });
+
+    if ($('sortChips')) {
+      $('sortChips').addEventListener('click', function (e) {
+        var b = e.target.closest('.chip'); if (!b) return;
+        var v = b.getAttribute('data-sort');
+        if (v === 'near' && !state.pos) {
+          locate(function (err, lat, lng) {
+            if (!err) { state.sort = 'near'; setPos(lat, lng, 'مكانك الحالي', false); }
+            renderSortChips(); renderSearch();
+          });
+          return;
+        }
+        state.sort = v;
+        state.limit = PAGE;
+        renderSortChips();
+        renderSearch();
+      });
+    }
+
+    loadFav();
+    renderSortChips();
     renderTypeChips();
     loadData();
+    initVisits();
+    maybeAutoLocate();
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
         navigator.serviceWorker.register('sw.js').catch(function () {});

@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="site.css?v=14">
+<link rel="stylesheet" href="site.css?v=15">
 <link rel="preload" href="data/manifest.json" as="fetch" crossorigin="anonymous">
 </head>
 <body class="light">
@@ -78,6 +78,7 @@
           <select id="specSel" aria-label="التخصص"><option value="">كل التخصصات</option></select>
         </div>
       </div>
+      <div class="chiprow sortrow" id="sortChips" role="group" aria-label="ترتيب النتايج"></div>
     </div>
 
     <div class="resmeta"><span id="resCount">بنحمّل الدليل…</span><span id="resHint"></span></div>
@@ -119,6 +120,16 @@
       <div class="list" id="nearResults"></div>
       <button class="morebtn" id="nearMore" type="button" hidden>عرض المزيد</button>
     </div>
+  </section>
+
+  <!-- ============ FAVOURITES ============ -->
+  <section class="view" id="view-fav" aria-label="مفضلتي" hidden>
+    <div class="hero">
+      <h1>مفضلتي</h1>
+      <p>الأماكن اللي حفظتها على جهازك. بتفضل موجودة بعد ما تقفل الموقع.</p>
+    </div>
+    <div class="resmeta"><span id="favCount"></span></div>
+    <div class="list" id="favResults"></div>
   </section>
 
   <!-- ============ EMERGENCY ============ -->
@@ -166,6 +177,7 @@
   <footer class="foot">
     <p><b>قريب</b> — دليل مجاني لمقدمي الخدمة الطبية في القاهرة والجيزة. الموقع مش تابع لأي جهة حكومية أو شركة تأمين، والبيانات معروضة كما وصلت من دليل مقدمي الخدمة.</p>
     <p>المواقع المعلّمة بـ«تقريبي» مبنية على مركز المنطقة، مش على عنوان دقيق. في حالة الطوارئ اتصل بالإسعاف 123 الأول.</p>
+    <p class="visits" id="visits" hidden>زوار الموقع: <b id="visitsN">—</b></p>
   </footer>
 </div>
 
@@ -180,12 +192,16 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
     الأقرب ليا
   </button>
+  <button type="button" data-view="fav">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S4.4 15.2 4.4 10a4.1 4.1 0 0 1 7.6-2.1A4.1 4.1 0 0 1 19.6 10c0 5.2-7.6 10.4-7.6 10.4Z"/></svg>
+    مفضلتي
+  </button>
   <button type="button" data-view="emergency" class="em-tab" aria-label="طوارئ: أقرب مستشفى وأقرب صيدلية">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>
     طوارئ
   </button>
 </nav>
 
-<script src="app.js?v=19" defer></script>
+<script src="app.js?v=20" defer></script>
 </body>
 </html>
