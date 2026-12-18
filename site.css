@@ -626,6 +626,10 @@ body.emergency-on .tabbar .em-tab{ background:var(--em); }
 #typeChips .chip .n{ flex:none; font-size:10.5px; font-weight:700; opacity:.6; font-variant-numeric:tabular-nums; }
 #typeChips .chip[aria-pressed="true"]{ background:var(--grad); color:#fff; border-color:transparent; }
 #typeChips .chip[aria-pressed="true"] .n{ opacity:.92; }
+@media (max-width:360px){
+  #typeChips .chip{ font-size:11px; gap:4px; padding:0 5px; }
+  #typeChips .chip .n{ font-size:9.5px; }
+}
 
 /* ---------- filter selects: same tile language as the type chips ---------- */
 .filterrow{
