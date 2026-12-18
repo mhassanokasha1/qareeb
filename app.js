@@ -38,6 +38,8 @@
     area: '',
     spec: '',
     net: '',
+    ignoreText: false,
+    autoType: null,
     src: '',
     limit: PAGE,
     pos: null,          // {lat,lng,label,approx}
@@ -514,7 +516,9 @@
   }
 
   function queryTerms() {
-    var raw = state.q ? norm(state.q).split(' ').filter(Boolean) : [];
+    // in auto mode the symptom words are not used as a name filter: the type
+    // they point at is what the user meant
+    var raw = (state.q && !state.ignoreText) ? norm(state.q).split(' ').filter(Boolean) : [];
     var tokens = expand(raw);
     var terms = raw.filter(function (t) { return !STOP[t]; });
     if (!terms.length) terms = raw;
@@ -705,41 +709,73 @@
   function detectSymptom(q) {
     var t = ' ' + norm(q || '') + ' ';
     if (!t.trim()) return null;
-    for (var i = 0; i < SYMPTOMS.length; i++) {
-      var row = SYMPTOMS[i];
-      for (var j = 0; j < row.words.length; j++) {
-        if (t.indexOf(' ' + norm(row.words[j]) + ' ') > -1) return row.type;
+    var i, j, row, w;
+    for (i = 0; i < SYMPTOMS.length; i++) {
+      row = SYMPTOMS[i];
+      for (j = 0; j < row.words.length; j++) {
+        if (t.indexOf(' ' + norm(row.words[j]) + ' ') > -1) return { type: row.type, word: row.words[j] };
       }
     }
     // a word glued to a prefix/suffix still counts (ضرسي بيوجعني)
-    for (var k = 0; k < SYMPTOMS.length; k++) {
-      var r2 = SYMPTOMS[k];
-      for (var m = 0; m < r2.words.length; m++) {
-        var w = norm(r2.words[m]);
-        if (w.length >= 3 && t.indexOf(w) > -1) return r2.type;
+    for (i = 0; i < SYMPTOMS.length; i++) {
+      row = SYMPTOMS[i];
+      for (j = 0; j < row.words.length; j++) {
+        w = norm(row.words[j]);
+        if (w.length >= 3 && t.indexOf(w) > -1) return { type: row.type, word: row.words[j] };
       }
     }
     return null;
   }
 
-  function renderSuggest() {
+  function renderSuggest(sym) {
     var el = $('suggest');
     if (!el) return;
-    var type = state.q ? detectSymptom(state.q) : null;
-    if (!type) {
+    if (!sym) {
       el.hidden = true;
       $('suggestBtn').textContent = '';
       $('suggestBtn').removeAttribute('data-type');
+      $('suggestBtn').hidden = false;
       return;
     }
-    $('suggestBtn').textContent = TYPE_LABEL[type];
-    $('suggestBtn').setAttribute('data-type', type);
+    if (state.autoType) {
+      // already showing that type: say so instead of asking again
+      el.hidden = false;
+      $('suggestBtn').textContent = '';
+      $('suggestBtn').removeAttribute('data-type');
+      $('suggestBtn').hidden = true;
+      $('suggestLbl').textContent = 'عرضتلك ' + TYPE_LABEL[state.autoType] + ' لأنك كتبت «' + sym.word + '»';
+      return;
+    }
+    $('suggestLbl').textContent = 'شكللك تقصد:';
+    $('suggestBtn').hidden = false;
+    $('suggestBtn').textContent = TYPE_LABEL[sym.type];
+    $('suggestBtn').setAttribute('data-type', sym.type);
     el.hidden = false;
   }
 
   function renderSearch() {
+    var sym = state.q ? detectSymptom(state.q) : null;
+    var auto = false;
+    if (sym) {
+      // nothing matched the typed words by name: show what the words mean,
+      // unless the user has picked a different type himself
+      state.ignoreText = false;
+      if (!filtered().length && (!state.autoType || state.type === state.autoType)) auto = true;
+    }
+    if (auto) {
+      state.autoType = sym.type;
+      state.type = sym.type;
+      state.ignoreText = true;
+    } else if (!sym) {
+      if (state.autoType) state.type = 'all';   // text cleared: back to normal
+      state.autoType = null;
+      state.ignoreText = false;
+    } else {
+      state.autoType = null;
+      state.ignoreText = false;
+    }
     renderTypeChips();
-    renderSuggest();
+    renderSuggest(sym);
     var list = filtered();
     var slice = list.slice(0, state.limit);
     var html = slice.map(cardHTML).join('') ||
