@@ -705,3 +705,54 @@ body.dark .netbadge.nb-EN{ background:#102c3a; color:#9fd4ea; border-color:#255a
 .temp[hidden]{ display:none; }
 body.dark .temp{ border-color:var(--line); background:var(--glass-2); color:var(--muted); }
 body.dark .temp b{ color:var(--ink); }
+
+/* ---------- symptom suggestion under the search box ---------- */
+.suggest{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  margin:8px 2px 2px; font-size:12.5px; color:var(--muted);
+}
+.suggest[hidden]{ display:none; }
+.suggest-lbl{ opacity:.75; }
+.suggest-btn{
+  font:inherit; font-size:12.5px; font-weight:800;
+  padding:6px 12px; border-radius:99px; cursor:pointer;
+  border:1px solid color-mix(in srgb, var(--g3) 55%, transparent);
+  background:color-mix(in srgb, var(--g3) 12%, transparent);
+  color:var(--ink);
+}
+.suggest-btn:active{ transform:scale(.98); }
+
+/* ---------- emergency numbers strip ---------- */
+.emnums{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:2px 0 10px; }
+.emnums a{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  padding:10px 6px; border-radius:14px; text-decoration:none;
+  border:1px solid var(--line); background:var(--glass-2); color:var(--ink);
+  -webkit-tap-highlight-color:transparent;
+}
+.emnums a b{ font-size:17px; font-weight:900; font-variant-numeric:tabular-nums; }
+.emnums a span{ font-size:11.5px; opacity:.7; font-weight:600; }
+.emnums a:active{ transform:scale(.98); }
+
+/* ---------- nearest three, compact ---------- */
+.nearTop{ margin:10px 0 4px; }
+.nearTop-h{ font-size:12.5px; font-weight:800; opacity:.7; margin-bottom:6px; }
+.nearTop-row{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.mini{
+  display:flex; flex-direction:column; gap:3px;
+  padding:9px 9px 8px; border-radius:14px;
+  border:1px solid var(--line); background:var(--glass-2); min-width:0;
+}
+.mini-name{
+  font-size:12px; font-weight:800; line-height:1.3; color:var(--ink);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.mini-type{ font-size:10.5px; opacity:.65; font-weight:600; }
+.mini-dist{ font-size:11px; font-weight:700; opacity:.85; font-variant-numeric:tabular-nums; }
+.mini-dist.approx{ opacity:.7; }
+.mini-call{
+  margin-top:auto; display:flex; align-items:center; justify-content:center;
+  min-height:28px; border-radius:9px; text-decoration:none;
+  background:var(--grad); color:#04231a; font-size:11.5px; font-weight:900;
+}
+.mini-call.ghost{ background:transparent; border:1px solid var(--line); color:var(--muted); font-weight:700; }

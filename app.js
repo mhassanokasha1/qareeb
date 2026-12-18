@@ -689,8 +689,52 @@
       '</article>';
   }
 
+  // what people actually type: a symptom, not a specialty. Each row maps a
+  // group of words (Egyptian + MSA) to the type of place that treats it.
+  var SYMPTOMS = [
+    { type: 'dental', words: ['ضرس', 'ضرسي', 'سنان', 'سني', 'اسنان', 'أسنان', 'لثة', 'لثه', 'تسوس', 'حشو', 'خلع', 'تقويم', 'ضرس العقل', 'وجع سن'] },
+    { type: 'optics', words: ['نظارة', 'نظاره', 'نظارات', 'نظري', 'نظر', 'عين', 'عيني', 'عيون', 'رؤية', 'رؤيه', 'عدسات', 'نظارة طبية'] },
+    { type: 'physio', words: ['ظهري', 'ظهر', 'ضهري', 'رقبتي', 'رقبه', 'رقبة', 'غضروف', 'خشونة', 'خشونه', 'تأهيل', 'تاهيل', 'علاج طبيعي', 'كتفي', 'كتف', 'ركبتي', 'ركبة', 'ركبه', 'شد عضلي', 'اصابة رياضية'] },
+    { type: 'imaging', words: ['اشعة', 'أشعة', 'رنين', 'مقطعية', 'مقطعيه', 'سونار', 'ايكو', 'إيكو', 'موجات صوتية', 'دوبلر', 'اشعه'] },
+    { type: 'lab', words: ['تحليل', 'تحاليل', 'تحليل دم', 'بول', 'وظائف كلى', 'وظائف كبد', 'مزرعة', 'هرمونات', 'سكر صايم', 'صورة دم'] },
+    { type: 'hospital', words: ['كسر', 'حادثة', 'حادث', 'اسعاف', 'إسعاف', 'طوارئ', 'جرح', 'نزيف', 'ولادة', 'ولاده', 'عملية', 'عمليات', 'بطن حاد'] },
+    { type: 'pharmacy', words: ['دوا', 'دواء', 'روشتة', 'روشته', 'وصفة', 'وصفه', 'صيدلية', 'صيدليه'] },
+    { type: 'clinic', words: ['صداع', 'حرارة', 'حراره', 'سخونية', 'سخونيه', 'برد', 'كحة', 'كحه', 'زور', 'التهاب', 'دوخة', 'دوخه', 'دوار', 'مغص', 'اسهال', 'إسهال', 'ترجيع', 'قيء', 'حساسية', 'حساسيه', 'هرش', 'طفح', 'سكر', 'ضغط', 'باطنة', 'باطنه', 'اطفال', 'أطفال', 'زورتي'] }
+  ];
+
+  function detectSymptom(q) {
+    var t = ' ' + norm(q || '') + ' ';
+    if (!t.trim()) return null;
+    for (var i = 0; i < SYMPTOMS.length; i++) {
+      var row = SYMPTOMS[i];
+      for (var j = 0; j < row.words.length; j++) {
+        if (t.indexOf(' ' + norm(row.words[j]) + ' ') > -1) return row.type;
+      }
+    }
+    // a word glued to a prefix/suffix still counts (ضرسي بيوجعني)
+    for (var k = 0; k < SYMPTOMS.length; k++) {
+      var r2 = SYMPTOMS[k];
+      for (var m = 0; m < r2.words.length; m++) {
+        var w = norm(r2.words[m]);
+        if (w.length >= 3 && t.indexOf(w) > -1) return r2.type;
+      }
+    }
+    return null;
+  }
+
+  function renderSuggest() {
+    var el = $('suggest');
+    if (!el) return;
+    var type = state.q ? detectSymptom(state.q) : null;
+    if (!type) { el.hidden = true; $('suggestBtn').textContent = ''; return; }
+    $('suggestBtn').textContent = TYPE_LABEL[type];
+    $('suggestBtn').setAttribute('data-type', type);
+    el.hidden = false;
+  }
+
   function renderSearch() {
     renderTypeChips();
+    renderSuggest();
     var list = filtered();
     var slice = list.slice(0, state.limit);
     var html = slice.map(cardHTML).join('') ||
@@ -743,6 +787,25 @@
     return out;
   }
 
+  function renderNearTop(all) {
+    var el = $('nearTop');
+    if (!el) return;
+    var top = (all || sortByDistance()).slice(0, 3);
+    if (!top.length) { el.innerHTML = ''; el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = '<div class="nearTop-h">أقرب 3 ليك</div><div class="nearTop-row">' +
+      top.map(function (x) {
+        var r = x.r, approx = r.pos === 'approx';
+        var ph = firstDialable(r.phonesN);
+        return '<article class="mini">' +
+          '<div class="mini-name">' + esc(r.name) + '</div>' +
+          '<div class="mini-type">' + TYPE_LABEL[r.type] + '</div>' +
+          '<div class="mini-dist' + (approx ? ' approx' : '') + '">' + (approx ? '≈ ' : '') + km(x.d) + (approx ? ' تقريبي' : '') + '</div>' +
+          (ph ? '<a class="mini-call" href="' + ph.href + '" aria-label="اتصل">اتصال</a>' : '<span class="mini-call ghost">مفيش رقم</span>') +
+          '</article>';
+      }).join('') + '</div>';
+  }
+
   function renderNear() {
     if (!state.pos) return;
     var all = sortByDistance();
@@ -755,6 +818,7 @@
     var shown = all.slice(0, lim);
     var html = '<div class="groupnote">مرتب بالمسافة الحقيقية. العلامة ≈ معناها إن إحداثيات المكان على مستوى الحي مش الشارع، فالمسافة تقريبية.</div>';
     html += shown.map(function (x) { return cardHTML(x.r, { d: x.d }); }).join('');
+    renderNearTop(sortByDistance());
     $('nearResults').innerHTML = html || '<div class="empty"><b>مفيش نتائج</b>جرّب نوع تاني.</div>';
     $('nearCount').innerHTML = '<b>' + num(all.length) + '</b> نتيجة قريبة';
     $('nearMore').hidden = all.length <= lim;
@@ -1033,6 +1097,16 @@
     if ($('netSel')) $('netSel').addEventListener('change', function () { state.net = this.value; state.limit = PAGE; renderSearch(); });
     if ($('srcSel')) $('srcSel').addEventListener('change', function () { state.src = this.value; state.limit = PAGE; renderSearch(); });
     $('moreBtn').addEventListener('click', function () { state.limit += PAGE; renderSearch(); });
+    if ($('suggestBtn')) {
+      $('suggestBtn').addEventListener('click', function () {
+        var t = this.getAttribute('data-type');
+        if (!t) return;
+        state.type = t; state.q = ''; state.limit = PAGE;
+        if ($('q')) $('q').value = '';
+        $('suggest').hidden = true;
+        renderTypeChips(); renderSearch();
+      });
+    }
 
     $('locateBtn').addEventListener('click', function () {
       $('locateBox').querySelector('p').textContent = 'بنجيب مكانك…';

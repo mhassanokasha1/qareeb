@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="site.css?v=27">
+<link rel="stylesheet" href="site.css?v=28">
 <link rel="preload" href="data/manifest.json" as="fetch" crossorigin="anonymous">
 </head>
 <body class="light">
@@ -60,6 +60,11 @@
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
           </button>
         </label>
+      </div>
+
+      <div class="suggest" id="suggest" hidden>
+        <span class="suggest-lbl">شكللك تقصد:</span>
+        <button class="suggest-btn" id="suggestBtn" type="button"></button>
       </div>
 
       <div class="chiprow" id="typeChips" role="group" aria-label="نوع المكان"></div>
@@ -128,6 +133,7 @@
         <span class="spacer"></span>
         <button id="reLocate" type="button">تحديث</button>
       </div>
+      <div class="nearTop" id="nearTop"></div>
       <div class="chiprow" id="nearChips" role="group" aria-label="فلتر النوع"></div>
       <div class="chiprow sortrow" id="nearSortChips" role="group" aria-label="ترتيب النتايج"></div>
       <div class="resmeta"><span id="nearCount"></span><span id="nearHint"></span></div>
@@ -161,6 +167,12 @@
         <span class="sub">مجاني ويعمل 24 ساعة</span>
       </span>
     </a>
+
+    <div class="emnums" role="group" aria-label="أرقام مهمة">
+      <a href="tel:123"><b>123</b><span>إسعاف</span></a>
+      <a href="tel:122"><b>122</b><span>شرطة</span></a>
+      <a href="tel:180"><b>180</b><span>مطافئ</span></a>
+    </div>
 
     <p class="em-note" id="emState">بنحدد مكانك عشان نعرض أقرب مستشفى وأقرب صيدلية.</p>
 
@@ -218,6 +230,6 @@
   </button>
 </nav>
 
-<script src="app.js?v=37" defer></script>
+<script src="app.js?v=38" defer></script>
 </body>
 </html>
