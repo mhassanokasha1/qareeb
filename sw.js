@@ -1,5 +1,5 @@
 /* قريب — service worker: offline for everything already loaded */
-var V = 'qareeb-v7';
+var V = 'qareeb-v8';
 var CORE = [
   './', 'index.html', 'site.css?v=23', 'app.js?v=29',
   'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'favicon-32.png', 'icon-512.png'
