@@ -571,7 +571,7 @@
     document.body.classList.toggle('light', mode !== 'dark');
     try { localStorage.setItem('qareeb-theme', mode); } catch (e) {}
     var meta = $('themeColor');
-    if (meta) meta.setAttribute('content', mode === 'dark' ? '#071310' : '#eef4ef');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#071310' : '#f4f3ee');
     var icon = $('themeIcon');
     if (icon) {
       icon.innerHTML = mode === 'dark'

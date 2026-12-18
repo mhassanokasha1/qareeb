@@ -35,27 +35,27 @@ body{
 
 /* ---------- colour systems ---------- */
 body.light{
-  --bg:#eef4ef;
-  --bg-solid:#f8fbf8;
-  --ink:#11241d;
-  --muted:#4b5f56;
-  --faint:#6d8377;
-  --line:rgba(18,60,44,.13);
+  --bg:#f4f3ee;
+  --bg-solid:#fffefb;
+  --ink:#18201c;
+  --muted:#57625b;
+  --faint:#7c857e;
+  --line:rgba(40,52,44,.12);
   --g1:#0e6b57;
   --g2:#1f8f74;
   --g3:#c19a3e;
   --btntext:#ffffff;
   --gold:#b08a2e;
-  --glass:linear-gradient(158deg,rgba(255,255,255,.92),rgba(255,255,255,.62));
-  --glass-2:linear-gradient(158deg,rgba(255,255,255,.78),rgba(255,255,255,.44));
-  --edge:linear-gradient(148deg,rgba(255,255,255,1),rgba(255,255,255,.5) 40%,rgba(14,107,87,.28) 72%,rgba(193,154,62,.5));
-  --sh:0 20px 42px -24px rgba(14,60,44,.30),0 3px 10px -6px rgba(14,60,44,.12);
-  --sh-sm:0 10px 22px -18px rgba(14,60,44,.40);
-  --tint:rgba(14,107,87,.09);
-  --grid:rgba(20,70,52,.07);
-  --blob1:rgba(14,107,87,.16);
-  --blob2:rgba(193,154,62,.16);
-  --blob3:rgba(31,143,116,.12);
+  --glass:linear-gradient(158deg,rgba(255,255,255,.96),rgba(255,255,255,.74));
+  --glass-2:linear-gradient(158deg,rgba(255,255,255,.88),rgba(255,255,255,.58));
+  --edge:linear-gradient(148deg,rgba(255,255,255,1),rgba(255,255,255,.62) 42%,rgba(193,154,62,.26) 74%,rgba(14,107,87,.22));
+  --sh:0 20px 40px -26px rgba(60,56,40,.24),0 3px 10px -6px rgba(60,56,40,.10);
+  --sh-sm:0 8px 20px -16px rgba(60,56,40,.34);
+  --tint:rgba(14,107,87,.07);
+  --grid:rgba(60,70,60,.05);
+  --blob1:rgba(14,107,87,.07);
+  --blob2:rgba(193,154,62,.10);
+  --blob3:rgba(31,143,116,.05);
   --em:#b3261e;
   --em-bg:#fffdfb;
   --em-ink:#141414;
@@ -98,7 +98,7 @@ body.dark{
   mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 78%);
   -webkit-mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 78%);
 }
-.bg i{ position:absolute; display:block; border-radius:50%; filter:blur(90px); z-index:1; }
+.bg i{ position:absolute; display:block; border-radius:50%; filter:blur(110px); z-index:1; }
 .bg .b1{ width:340px; height:340px; inset-inline-start:-60px; top:-90px; background:var(--blob1); }
 .bg .b2{ width:360px; height:360px; inset-inline-end:-80px; top:-40px; background:var(--blob2); }
 .bg .b3{ width:420px; height:420px; inset-inline-start:20%; top:520px; background:var(--blob3); }
