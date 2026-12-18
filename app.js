@@ -300,7 +300,8 @@
 
   function fetchShard(file, attempt) {
     attempt = attempt || 0;
-    return fetch('data/' + file + '?dv=' + DATA_V, { cache: 'force-cache' })
+    var url = 'data/' + file + '?dv=' + DATA_V + (attempt ? '&r=' + attempt : '');
+    return fetch(url, { cache: attempt ? 'no-store' : 'force-cache' })
       .then(function (r) {
         if (!r.ok) throw new Error('http ' + r.status);
         return r.json();

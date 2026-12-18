@@ -1,5 +1,5 @@
 /* قريب — service worker: offline for everything already loaded */
-var V = 'qareeb-v3';
+var V = 'qareeb-v4';
 var CORE = [
   './', 'index.html', 'site.css?v=10', 'app.js?v=15',
   'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'favicon-32.png', 'icon-512.png'
@@ -47,8 +47,11 @@ self.addEventListener('fetch', function (e) {
   if (url.pathname.indexOf('/data/') > -1) {
     e.respondWith(
       fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(V).then(function (c) { c.put(req, copy); });
+        // never cache an error page: a cached 503 keeps the shard missing
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(V).then(function (c) { c.put(req, copy); });
+        }
         return res;
       }).catch(function () { return caches.match(req); })
     );
