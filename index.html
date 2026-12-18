@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="site.css?v=20">
+<link rel="stylesheet" href="site.css?v=21">
 <link rel="preload" href="data/manifest.json" as="fetch" crossorigin="anonymous">
 </head>
 <body class="light">
@@ -163,11 +163,13 @@
 
     <div id="emBody" hidden>
       <div class="em-sec">
-        <h2>أقرب مستشفى فيه استقبال <span class="cnt" id="emHospCount"></span></h2>
+        <h2>أقرب مستشفيات فيها استقبال <span class="cnt" id="emHospCount"></span></h2>
+        <p class="em-total" id="emHospTotal"></p>
         <div id="emHosp"></div>
       </div>
       <div class="em-sec">
-        <h2>أقرب صيدلية <span class="cnt" id="emPharmCount"></span></h2>
+        <h2>أقرب صيدليات <span class="cnt" id="emPharmCount"></span></h2>
+        <p class="em-total" id="emPharmTotal"></p>
         <div id="emPharm"></div>
       </div>
       <p class="em-note">الترتيب بالمسافة على خط مستقيم من مكانك، ومش معناه إن المكان شغال دلوقتي. الأرقام من دليل مقدمي الخدمة، والمواقع المعلّمة بـ«تقريبي» معمولة على مركز المنطقة.</p>
@@ -202,6 +204,6 @@
   </button>
 </nav>
 
-<script src="app.js?v=27" defer></script>
+<script src="app.js?v=28" defer></script>
 </body>
 </html>

@@ -719,19 +719,54 @@
         return pool
           .map(function (o) { return { o: o, d: haversine(state.pos.lat, state.pos.lng, o.lat, o.lng) }; })
           .sort(function (a, b) { return a.d - b.d; })
-          .slice(0, 3);
+          .slice(0, 5);
       }
       var hosp = pick('hospital'), pharm = pick('pharmacy');
-      $('emHosp').innerHTML = hosp.map(function (x) { return emCard(x.o, x.d); }).join('') ||
-        '<p class="em-note">مفيش مستشفيات محمّلة.</p>';
-      $('emPharm').innerHTML = pharm.map(function (x) { return emCard(x.o, x.d); }).join('') ||
-        '<p class="em-note">مفيش صيدليات محمّلة.</p>';
-      $('emHospCount').textContent = 'أقرب 3';
-      $('emPharmCount').textContent = 'أقرب 3';
+      $('emHosp').innerHTML = (hosp.map(function (x) { return emCard(x.o, x.d); }).join('') ||
+        '<p class="em-note">مفيش مستشفيات محمّلة.</p>') + allBtn('hospital', 'شوف كل المستشفيات القريبة');
+      $('emPharm').innerHTML = (pharm.map(function (x) { return emCard(x.o, x.d); }).join('') ||
+        '<p class="em-note">مفيش صيدليات محمّلة.</p>') + allBtn('pharmacy', 'شوف كل الصيدليات القريبة');
+      $('emHospCount').textContent = 'أقرب 5';
+      $('emPharmCount').textContent = 'أقرب 5';
+      // the two numbers on this screen must never be confused: 5 shown here,
+      // the whole directory count is named next to it.
+      if ($('emHospTotal')) {
+        $('emHospTotal').textContent = 'أقرب 5 ليك من ' + num(typeTotal('hospital')) + ' مستشفى في الدليل';
+      }
+      if ($('emPharmTotal')) {
+        $('emPharmTotal').textContent = 'أقرب 5 ليك من ' + num(typeTotal('pharmacy')) + ' صيدلية في الدليل';
+      }
       $('emNeedLoc').hidden = true;
       $('emBody').hidden = false;
       $('emState').textContent = 'الأقرب لمكانك: ' + state.pos.label;
     })();
+  }
+
+  function typeTotal(t) {
+    if (store.counts && store.counts[t]) return store.counts[t];
+    return store.list.filter(function (r) { return r.type === t; }).length;
+  }
+
+  function allBtn(type, label) {
+    return '<button class="em-all" type="button" data-em-all="' + type + '">' + label +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>';
+  }
+
+  // from the emergency screen into the full list: same type filter, nearest
+  // first, and the whole type shown rather than the emergency shortlist
+  function showAllOfType(type) {
+    state.type = type; state.q = '';
+    state.gov = ''; state.area = ''; state.spec = '';
+    state.limit = 400;
+    if (state.pos) state.sort = 'near';
+    if ($('q')) $('q').value = '';
+    if ($('govSel')) $('govSel').value = '';
+    if ($('areaSel')) $('areaSel').value = '';
+    if ($('specSel')) $('specSel').value = '';
+    renderTypeChips();
+    renderSortChips();
+    setView('search');
+    renderSearch();
   }
 
   function emLocate() {
@@ -885,6 +920,11 @@
     $('nearMore').addEventListener('click', function () { state.nearLimit += PAGE; renderNear(); });
 
     $('emLocate').addEventListener('click', emLocate);
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-em-all]') : null;
+      if (!b) return;
+      showAllOfType(b.getAttribute('data-em-all'));
+    });
     $('emArea').addEventListener('change', function () {
       var a = store.byArea[this.value];
       if (!a || a.centerLat === null) return;

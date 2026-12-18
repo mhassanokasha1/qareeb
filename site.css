@@ -461,6 +461,17 @@ body.emergency-on .brand b{ color:var(--em-ink); }
 }
 .em-callbtn svg{ width:19px; height:19px; }
 .em-callbtn.disabled{ background:transparent; color:var(--em-ink); border:2px dashed color-mix(in srgb, var(--em-ink) 30%, transparent); font-size:14px; font-weight:700; }
+.em-total{ font-size:13.5px; font-weight:700; opacity:.75; margin:-3px 0 11px; line-height:1.45; }
+.em-all{
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  width:100%; min-height:56px; margin:2px 0 4px;
+  border-radius:14px; border:2px solid color-mix(in srgb, var(--em-ink) 26%, transparent);
+  background:transparent; color:var(--em-ink);
+  font:inherit; font-size:16px; font-weight:900; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.em-all svg{ width:17px; height:17px; }
+.em-all:active{ transform:scale(.99); }
 .em-note{ font-size:13.5px; opacity:.7; margin:2px 0 14px; line-height:1.5; }
 .em-pick{ margin-top:12px; }
 .em-pick label{ font-size:13px; font-weight:700; display:block; margin-bottom:6px; }
