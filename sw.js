@@ -1,7 +1,7 @@
 /* قريب — service worker: offline for everything already loaded */
 var V = 'qareeb-v2';
 var CORE = [
-  './', 'index.html', 'site.css?v=7', 'app.js?v=12',
+  './', 'index.html', 'site.css?v=8', 'app.js?v=13',
   'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'favicon-32.png', 'icon-512.png'
 ];
 

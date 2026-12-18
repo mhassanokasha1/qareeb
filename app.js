@@ -266,7 +266,7 @@
       .then(function (m) {
         store.total = m.total || 0;
         store.shards = (m.shards || []).length;
-        $('heroStat').innerHTML = '<b>' + num(store.total) + '</b> مكان في القاهرة والجيزة';
+        $('heroStat').innerHTML = '<span class="dot" aria-hidden="true"></span><b>' + num(store.total) + '</b> مكان في القاهرة والجيزة';
         var files = m.shards.map(function (s) { return s.file; });
         // one shard first, the rest after the page is idle: the list is usable
         // before the second request is even made.
@@ -602,7 +602,7 @@
     document.body.classList.toggle('light', mode !== 'dark');
     try { localStorage.setItem('qareeb-theme', mode); } catch (e) {}
     var meta = $('themeColor');
-    if (meta) meta.setAttribute('content', mode === 'dark' ? '#071310' : '#f4f3ee');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#071310' : '#e8f2ea');
     var icon = $('themeIcon');
     if (icon) {
       icon.innerHTML = mode === 'dark'
