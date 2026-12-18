@@ -7,9 +7,9 @@
 
   var TYPE_LABEL = {
     hospital: 'مستشفى', clinic: 'عيادة', lab: 'معمل تحاليل', pharmacy: 'صيدلية',
-    dental: 'أسنان', optics: 'بصريات', physio: 'علاج طبيعي', imaging: 'أشعة'
+    dental: 'أسنان', optics: 'بصريات', physio: 'علاج طبيعي', imaging: 'أشعة', other: 'مرفق طبي'
   };
-  var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging'];
+  var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
   var PAGE = 24;
 
   var store = {
@@ -98,10 +98,9 @@
     return { href: null, label: d, kind: 'invalid' };
   }
   function firstDialable(list) {
-    for (var i = 0; i < (list || []).length; i++) {
-      var p = normPhone(list[i]);
-      if (p && p.href) return p;
-    }
+    var arr = (list || []).filter(Boolean);
+    for (var i = 0; i < arr.length; i++) if (arr[i].href && arr[i].kind !== 'hotline') return arr[i];
+    for (var j = 0; j < arr.length; j++) if (arr[j].href) return arr[j];
     return null;
   }
   function arDigits(s) {
@@ -138,7 +137,13 @@
     if (!name) return null;
     var phones = o.phones || o.phone || [];
     if (typeof phones === 'string') phones = [phones];
-    phones = phones.map(function (p) { return String(p).trim(); }).filter(Boolean);
+    phones = phones.map(function (p) {
+      if (p && typeof p === 'object') {
+        if (p.ok === false || !p.n) return null;
+        return { n: String(p.n).trim(), kind: p.kind || 'unknown' };
+      }
+      return { n: String(p).trim(), kind: 'unknown' };
+    }).filter(function (p) { return p && p.n; });
     var type = String(o.type || '').toLowerCase();
     if (TYPE_LABEL[type] === undefined) type = 'clinic';
     var lat = typeof o.lat === 'number' ? o.lat : parseFloat(o.lat);
@@ -158,8 +163,14 @@
       lat: lat, lng: lng, pos: pos,
       _s: ''
     };
-    rec.phonesN = phones.map(normPhone).filter(Boolean);
+    rec.phonesN = phones.map(function (p) {
+      var np = normPhone(p.n);
+      if (!np || !np.href) return null;
+      np.kind = p.kind || np.kind;
+      return np;
+    }).filter(Boolean);
     var hay = [rec.name, rec.name_en, rec.area, rec.specialty, TYPE_LABEL[rec.type], rec.address].concat(TYPE_WORDS[rec.type] || []);
+    rec.chain = o.chain || '';
     rec._s = norm(hay.join(' ')) + ' ' + rec.phonesN.map(function (p) { return p.label; }).join(' ');
     rec._w = ' ' + rec._s.split(/[^\w\u0600-\u06FF]+/).filter(Boolean).join(' ') + ' ';
     return rec;
@@ -383,7 +394,7 @@
       distHTML = '<span class="dist approx">موقع غير متاح</span>';
     }
     var callHTML = phone
-      ? '<a class="callbtn" href="' + phone.href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>اتصال</a>'
+      ? '<a class="callbtn" href="' + phone.href + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.5 4-2 1.4a11.5 11.5 0 0 0 5.5 5.5l1.4-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>' + (phone.kind === 'hotline' ? 'خط ساخن' : 'اتصال') + '</a>'
       : '<span class="callbtn ghost">مفيش رقم</span>';
 
     return '<article class="card">' +
@@ -394,9 +405,23 @@
       '</article>';
   }
 
+  // one chain must not flood a list: at most two branches of the same chain
+  function capChains(list, limit) {
+    var seen = {}, out = [];
+    for (var i = 0; i < list.length && out.length < limit; i++) {
+      var r = list[i];
+      if (r.chain) {
+        seen[r.chain] = (seen[r.chain] || 0) + 1;
+        if (seen[r.chain] > 2) continue;
+      }
+      out.push(r);
+    }
+    return out;
+  }
+
   function renderSearch() {
     var list = filtered();
-    var slice = list.slice(0, state.limit);
+    var slice = capChains(list, state.limit);
     $('results').innerHTML = slice.map(cardHTML).join('') ||
       '<div class="empty"><b>مفيش نتائج</b>جرّب اسم تاني، أو غيّر النوع أو المنطقة.</div>';
     $('resCount').innerHTML = store.loaded
@@ -556,6 +581,11 @@
     ['search', 'near', 'emergency'].forEach(function (name) {
       $('view-' + name).hidden = name !== v;
     });
+    $('emFab').addEventListener('click', function () {
+      setView('emergency');
+      if (state.pos) renderEmergency(); else emLocate();
+    });
+
     document.querySelectorAll('.tabbar button').forEach(function (b) {
       b.setAttribute('aria-current', String(b.getAttribute('data-view') === v));
     });
@@ -646,6 +676,16 @@
       if (!a || a.centerLat === null) return;
       setPos(a.centerLat, a.centerLng, 'مركز منطقة ' + a.name + ' (تقريبي)', true);
       renderEmergency();
+    });
+
+    $('emFab').addEventListener('click', function () {
+      setView('emergency');
+      if (state.pos) renderEmergency(); else emLocate();
+    });
+
+    $('emFab').addEventListener('click', function () {
+      setView('emergency');
+      if (state.pos) renderEmergency(); else emLocate();
     });
 
     document.querySelectorAll('.tabbar button').forEach(function (b) {
