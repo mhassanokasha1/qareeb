@@ -835,6 +835,7 @@
     var el = $('nearTop');
     if (!el) return;
     var top = (all || sortByDistance()).slice().sort(function (a, b) {
+      if (Math.abs(a.d - b.d) > 200) return a.d - b.d;
       return (posRank(a.r) - posRank(b.r)) || (a.d - b.d);
     }).slice(0, 3);
     if (!top.length) { el.innerHTML = ''; el.hidden = true; return; }
@@ -918,7 +919,13 @@
         if (type === 'hospital') pool = pool.filter(function (o) { return !NOT_HOSPITAL(o.name); });
         return pool
           .map(function (o) { return { o: o, d: haversine(state.pos.lat, state.pos.lng, o.lat, o.lng) }; })
-          .sort(function (a, b) { return (posRank(a.o) - posRank(b.o)) || (a.d - b.d); })
+          // nearest first: a hospital 300 m away must not be pushed out by one
+          // 15 km away just because its coordinate is a building one. Within
+          // 200 m of each other the precise coordinate wins the tie.
+          .sort(function (a, b) {
+            if (Math.abs(a.d - b.d) > 200) return a.d - b.d;
+            return (posRank(a.o) - posRank(b.o)) || (a.d - b.d);
+          })
           .slice(0, 5);
       }
       var hosp = pick('hospital'), pharm = pick('pharmacy');
