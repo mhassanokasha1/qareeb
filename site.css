@@ -184,7 +184,10 @@ body.emergency-on .bg{ display:none; }
 
 /* ---------- hero / intro ---------- */
 .hero{ padding:22px 4px 14px; }
-.hero h1{ font-size:25px; line-height:1.25; font-weight:800; letter-spacing:-.01em; }
+.hero h1{ font-size:25px; line-height:1.25; font-weight:800; letter-spacing:-.01em;
+  overflow-wrap:break-word; hyphens:none; }
+@media (max-width:430px){ .hero h1{ font-size:21px; line-height:1.32; } }
+@media (max-width:345px){ .hero h1{ font-size:19.5px; } }
 .hero p{ margin-top:7px; color:var(--muted); font-size:13.5px; max-width:46ch; }
 .hero .stat{
   display:inline-flex; align-items:center; gap:6px; margin-top:12px;
