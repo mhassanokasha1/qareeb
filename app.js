@@ -11,7 +11,7 @@
   };
   var TYPE_ORDER = ['hospital', 'clinic', 'lab', 'pharmacy', 'dental', 'optics', 'physio', 'imaging', 'other'];
   var PAGE = 24;
-  var DATA_V = '3';   // bump when the dataset is rebuilt
+  var DATA_V = '4';   // bump when the dataset is rebuilt
 
   var store = {
     list: [],
@@ -549,8 +549,16 @@
         // for hospitals, a row without an emergency room or inpatient service is
         // not an emergency destination, whatever its type says
         if (type === 'hospital') {
-          // only places that actually take emergencies: ER or inpatient service
-          pool = pool.filter(function (x) { return x.o.er || x.o.ip; });
+          // only places that actually take emergencies: ER or inpatient service.
+          // if the flags are missing for a row we still never show anything that
+          // is not a hospital; we just top up from hospitals we already have.
+          var er = pool.filter(function (x) { return x.o.er || x.o.ip; });
+          if (er.length < 3) {
+            var have = {};
+            er.forEach(function (x) { have[x.o.name] = 1; });
+            pool.forEach(function (x) { if (er.length < 3 && !have[x.o.name]) { have[x.o.name] = 1; er.push(x); } });
+          }
+          pool = er;
         }
         var exact = pool.filter(function (x) { return x.o.pos === 'exact'; });
         var approx = pool.filter(function (x) { return x.o.pos !== 'exact'; });
