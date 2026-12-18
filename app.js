@@ -363,7 +363,7 @@
       for (var j = 0; j < g.length; j++) {
         var t = g[j];
         if (/^[0-9+]+$/.test(t)) { if (r._s.indexOf(t) > -1) { hit = true; break; } }
-        else if (t.length >= 4 ? r._w.indexOf(' ' + t) > -1 : r._w.indexOf(' ' + t + ' ') > -1) { hit = true; break; }
+        else if (t.length >= 3 ? r._w.indexOf(' ' + t) > -1 : r._w.indexOf(' ' + t + ' ') > -1) { hit = true; break; }
       }
       if (!hit) return false;
     }
