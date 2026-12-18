@@ -305,20 +305,25 @@
 
   // ---------- search ----------
   function expand(tokens) {
-    var out = [];
+    // each query word becomes a group: the word itself plus its synonyms.
+    // A record matches the group if any member matches.
+    var groups = [];
     tokens.forEach(function (t) {
       if (STOP[t]) return;
-      out.push(t);
-      var syn = SYN[t];
-      if (syn) out = out.concat(syn);
+      var g = [t].concat(SYN[t] || []).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      groups.push(g);
     });
-    return out.filter(function (v, i, a) { return a.indexOf(v) === i; });
+    return groups;
   }
-  function matches(r, tokens) {
-    for (var i = 0; i < tokens.length; i++) {
-      var t = tokens[i];
-      if (/^[0-9+]+$/.test(t)) { if (r._s.indexOf(t) === -1) return false; continue; }
-      if (r._w.indexOf(' ' + t) === -1) return false;
+  function matches(r, groups) {
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i], hit = false;
+      for (var j = 0; j < g.length; j++) {
+        var t = g[j];
+        if (/^[0-9+]+$/.test(t)) { if (r._s.indexOf(t) > -1) { hit = true; break; } }
+        else if (t.length >= 4 ? r._w.indexOf(' ' + t) > -1 : r._w.indexOf(' ' + t + ' ') > -1) { hit = true; break; }
+      }
+      if (!hit) return false;
     }
     return true;
   }
