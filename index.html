@@ -4,19 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>قريب — دليل طبي للقاهرة والجيزة</title>
-<meta name="description" content="دليل مجاني لأطباء ومستشفيات وصيدليات ومعامل القاهرة والجيزة. ابحث بالاسم أو التخصص أو المنطقة، وشوف الأقرب ليك بالمسافة، واتصل بضغطة.">
+<meta name="description" content="دليل شبكة نكست كير لأطباء ومستشفيات وصيدليات ومعامل القاهرة والجيزة. ابحث بالاسم أو التخصص أو المنطقة، وشوف الأقرب ليك بالمسافة، واتصل بضغطة.">
 <meta name="theme-color" content="#e8f2ea" id="themeColor">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="قريب">
+<link rel="canonical" href="https://qareeb-medical.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="قريب">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:url" content="https://qareeb-medical.pages.dev/">
+<meta property="og:title" content="قريب — دليل طبي للقاهرة والجيزة">
+<meta property="og:description" content="دليل نكست كير: أطباء ومستشفيات وصيدليات ومعامل في القاهرة والجيزة. ابحث بالاسم أو المنطقة، واتصل بضغطة.">
+<meta property="og:image" content="https://qareeb-medical.pages.dev/og-image.png">
+<meta property="og:image:secure_url" content="https://qareeb-medical.pages.dev/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="قريب — دليل طبي مجاني للقاهرة والجيزة">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="قريب — دليل طبي للقاهرة والجيزة">
+<meta name="twitter:description" content="دليل نكست كير: أطباء ومستشفيات وصيدليات ومعامل في القاهرة والجيزة. ابحث بالاسم أو المنطقة، واتصل بضغطة.">
+<meta name="twitter:image" content="https://qareeb-medical.pages.dev/og-image.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="site.css?v=28">
+<link rel="stylesheet" href="site.css?v=60">
 <link rel="preload" href="data/manifest.json" as="fetch" crossorigin="anonymous">
 </head>
 <body class="light">
+
 
 <div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
 
@@ -31,15 +49,21 @@
       </span>
     </a>
     <span class="temp" id="temp" hidden aria-live="polite"><b id="tempVal">—</b><span id="tempPlace"></span></span>
-    <button class="iconbtn" id="installBtn" type="button" hidden aria-label="ثبّت التطبيق على الشاشة الرئيسية" title="ثبّت التطبيق">
+    <button class="iconbtn" id="installBtn" type="button" aria-label="ثبّت التطبيق على الشاشة الرئيسية" title="ثبّت التطبيق">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
+    </button>
+    <button class="langpill" id="langBtn" type="button" aria-label="Switch language" title="Switch language">EN</button>
+    <button class="sharepill" id="siteShare" type="button" aria-label="شارك لينك الموقع" title="شارك لينك الموقع">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V4.2"/><path d="m8.2 7.6 3.8-3.8 3.8 3.8"/><path d="M5.4 13.4v5.2a1.6 1.6 0 0 0 1.6 1.6h10a1.6 1.6 0 0 0 1.6-1.6v-5.2"/></svg>
+      <span>شارك</span>
     </button>
     <button class="iconbtn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي">
       <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
     </button>
   </header>
 
-  <div class="offline" id="offline" hidden>مفيش إنترنت دلوقتي — بنعرض البيانات المحفوظة على جهازك.</div>
+  <div class="offline" id="offline" hidden>الإنترنت مش متاح دلوقتي — بنعرض البيانات المحفوظة على جهازك.</div>
+  <div class="areaguess" id="areaGuess" hidden></div>
 
   <!-- ============ SEARCH ============ -->
   <section class="view" id="view-search" aria-label="البحث">
@@ -63,45 +87,36 @@
       </div>
 
       <div class="suggest" id="suggest" hidden>
-        <span class="suggest-lbl" id="suggestLbl">شكللك تقصد:</span>
+        <span class="suggest-lbl" id="suggestLbl">شكلك تقصد:</span>
         <button class="suggest-btn" id="suggestBtn" type="button"></button>
       </div>
 
-      <div class="chiprow" id="typeChips" role="group" aria-label="نوع المكان"></div>
-
-      <div class="filterrow">
-        <div class="selwrap">
-          <select id="areaSel" aria-label="المنطقة"><option value="">كل المناطق</option></select>
-        </div>
-        <div class="selwrap">
-          <select id="govSel" aria-label="المحافظة">
-            <option value="">القاهرة والجيزة</option>
-            <option value="القاهرة">القاهرة</option>
-            <option value="الجيزة">الجيزة</option>
-          </select>
-        </div>
-        <div class="selwrap">
-          <select id="specSel" aria-label="التخصص"><option value="">كل التخصصات</option></select>
-        </div>
-        <div class="selwrap" id="netWrap" hidden>
-          <select id="netSel" aria-label="الشبكة">
-            <option value="">الكل</option>
-            <option value="RN">RN</option>
-            <option value="GN">GN</option>
-            <option value="EN">EN</option>
-          </select>
-        </div>
-        <div class="selwrap" id="srcWrap" hidden>
-          <select id="srcSel" aria-label="المصدر"><option value="">كل الأماكن</option></select>
-        </div>
+      <div class="filterrow onerow">
+        <div class="selwrap"><select id="govSel" aria-label="المحافظة">
+          <option value="">القاهرة والجيزة</option>
+          <option value="القاهرة">القاهرة</option>
+          <option value="الجيزة">الجيزة</option>
+        </select></div>
+        <div class="selwrap"><select id="typeSel" aria-label="نوع المكان"><option value="all">كل الأنواع</option></select></div>
+        <div class="selwrap"><select id="areaSel" aria-label="المنطقة"><option value="">كل المناطق</option></select></div>
+        <div class="selwrap"><select id="distSel" aria-label="المسافة">
+          <option value="">أي مسافة</option>
+          <option value="1000">أقرب ١ كم</option>
+          <option value="3000">أقرب ٣ كم</option>
+          <option value="5000">أقرب ٥ كم</option>
+          <option value="10000">أقرب ١٠ كم</option>
+        </select></div>
       </div>
+      <div class="chiprow" id="areaChips" role="group" aria-label="مناطق المحافظة" hidden></div>
       <div class="chiprow sortrow" id="sortChips" role="group" aria-label="ترتيب النتايج"></div>
     </div>
 
+    <p class="cover-note">التغطية بتبقى حسب سياسة التأمين بتاعتك، واتأكد من المكان قبل ما تروح.</p>
     <div class="resmeta"><span id="resCount">بنحمّل الدليل…</span><span id="resHint"></span></div>
     <div class="loadbar" id="loadbar"><i></i></div>
     <div class="list" id="results"></div>
     <button class="morebtn" id="moreBtn" type="button" hidden>عرض المزيد</button>
+    <div class="shareend" id="shareEnd"></div>
     <div class="flaggedwrap" id="flagged" hidden></div>
   </section>
 
@@ -117,7 +132,7 @@
       <p>اضغط الزرار ووافق على إذن الموقع، ونرتّب لك الأقرب الأول.</p>
       <button class="bigbtn" id="locateBtn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
-        الأقرب ليا
+        حدّد مكانك
       </button>
       <button class="bigbtn ghost" id="manualBtn" type="button">مش عارف أحدد مكاني؟ اختار منطقتك</button>
       <div class="em-pick hidden" id="manualPick" style="text-align:start">
@@ -131,9 +146,12 @@
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
         <span id="posText">—</span>
         <span class="spacer"></span>
-        <button id="reLocate" type="button">تحديث</button>
+        <button id="reLocate" type="button" class="relocate">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+          حدّد مكانك
+        </button>
       </div>
-      <div class="nearTop" id="nearTop"></div>
+      <div class="chiprow" id="nearDistChips" role="group" aria-label="فلتر المسافة"></div>
       <div class="chiprow" id="nearChips" role="group" aria-label="فلتر النوع"></div>
       <div class="chiprow sortrow" id="nearSortChips" role="group" aria-label="ترتيب النتايج"></div>
       <div class="resmeta"><span id="nearCount"></span><span id="nearHint"></span></div>
@@ -191,6 +209,7 @@
       <div class="em-sec">
         <h2>أقرب مستشفيات فيها استقبال <span class="cnt" id="emHospCount"></span></h2>
         <p class="em-total" id="emHospTotal"></p>
+        <p class="em-note" id="emStatusNote" hidden>الترتيب على المسافة جوه كل حالة، والحالة من نظام نكست كير.</p>
         <p class="em-note" id="emHospNote" hidden></p>
         <div id="emHosp"></div>
       </div>
@@ -204,9 +223,19 @@
   </section>
 
   <footer class="foot">
-    <p><b>قريب</b> — دليل مجاني لمقدمي الخدمة الطبية في القاهرة والجيزة. الموقع مش تابع لأي جهة حكومية أو شركة تأمين، والبيانات معروضة كما وصلت من دليل مقدمي الخدمة.</p>
+    <p><b>قريب</b> — دليل شبكة نكست كير لمقدمي الخدمة الطبية في القاهرة والجيزة. الموقع مش تابع لأي جهة حكومية أو شركة تأمين، والبيانات معروضة كما وصلت من دليل مقدمي الخدمة.</p>
     <p>المواقع المعلّمة بـ«تقريبي» مبنية على مركز المنطقة، مش على عنوان دقيق. في حالة الطوارئ اتصل بالإسعاف 123 الأول.</p>
     <p class="visits" id="visits" hidden>زوار الموقع: <b id="visitsN">—</b></p>
+    <div class="foot-links">
+      <a href="https://www.youtube.com/@SahetkAwlan" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="5.4" width="18.8" height="13.2" rx="4"/><path d="m10.4 9.4 4.6 2.6-4.6 2.6Z" fill="currentColor" stroke="none"/></svg>
+        قناة «صحتك أولا» على يوتيوب
+      </a>
+      <a href="https://mhassanokasha1.github.io/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 5.6a9.4 9.4 0 0 1-2.7 1.7 3.6 3.6 0 0 0-6.3 2.5v.8A8.6 8.6 0 0 1 4.6 6.4s-3.2 7.2 4 10.4a9.9 9.9 0 0 1-5.2 1.4c7.2 4 16 0 16-9.2 0-.4 0-.8-.1-1.2a6.7 6.7 0 0 0 1.6-1.7 6.6 6.6 0 0 1-1.9.5 3.3 3.3 0 0 0 1.4-1.8Z"/></svg>
+        لو في ملاحظة أو مشكلة تواصل معايا ♥️
+      </a>
+    </div>
   </footer>
 </div>
 
@@ -231,6 +260,41 @@
   </button>
 </nav>
 
-<script src="app.js?v=44" defer></script>
+<script src="i18n.js?v=21" defer></script>
+  <script src="app.js?v=109" defer></script>
+
+  <!-- ============ PLACE SHEET ============ -->
+  <div class="sheetwrap" id="placeSheet" hidden>
+    <div class="sheetbg" data-sheet-close="1"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetName" tabindex="-1">
+      <div class="sheetgrab" aria-hidden="true"></div>
+      <button class="sheetx" id="sheetClose" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="sheetbody" id="sheetBody"></div>
+    </div>
+  </div>
+  <!-- ============ INSTALL SHEET ============ -->
+  <div class="sheetwrap" id="installSheet" hidden>
+    <div class="sheetbg" data-install-close="1"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="installTitle" tabindex="-1">
+      <div class="sheetgrab" aria-hidden="true"></div>
+      <button class="sheetx" id="installClose" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="sheetbody" id="installBody"></div>
+    </div>
+  </div>
+  <div class="sheetwrap" id="shareSheet" hidden>
+    <div class="sheetbg" data-share-close="1"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="شارك الموقع" tabindex="-1">
+      <div class="sheetgrab" aria-hidden="true"></div>
+      <button class="sheetx" id="shareClose" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="sheetbody" id="shareBody"></div>
+    </div>
+  </div>
+  <div class="shareToast" id="shareToast" hidden></div>
 </body>
 </html>

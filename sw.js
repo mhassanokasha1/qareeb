@@ -1,8 +1,8 @@
 /* قريب — service worker: offline for everything already loaded */
-var V = 'qareeb-v23';
+var V = 'qareeb-v90';
 var CORE = [
-  './', 'index.html', 'site.css?v=28', 'app.js?v=44',
-  'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'favicon-32.png', 'icon-512.png'
+  './', 'index.html', 'site.css?v=60', 'i18n.js?v=21', 'app.js?v=109',
+  'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'favicon-32.png', 'icon-512.png', 'og-image.png', 'qr-site.svg'
 ];
 
 self.addEventListener('install', function (e) {
